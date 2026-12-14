@@ -20,7 +20,7 @@ docker compose run --rm api-test     # test suite against a separate dropvault_t
   go to everyone; a player's reservation and order changes go only to that player's sockets (session cookie on the handshake).
 
 - **Web app: http://localhost:8080** (React, Redux Toolkit + redux-saga, React Router, MUI). Log in with a test login below.
-  Drops (search, game/category filters, "live now", countdowns, live stock), reserve 1–3 units with a hold countdown,
+  Drops (search, game/category filters, opening date range, "live now", countdowns, live stock), reserve 1–3 units with a hold countdown,
   checkout on the mock PSP, an order page that follows the webhook result, and My purchases.
 
 ## Test logins

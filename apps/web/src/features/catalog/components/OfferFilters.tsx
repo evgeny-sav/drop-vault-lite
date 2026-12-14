@@ -1,12 +1,14 @@
-import { FormControlLabel, MenuItem, Stack, Switch, TextField } from '@mui/material';
+import { Button, FormControlLabel, MenuItem, Stack, Switch, TextField } from '@mui/material';
 import type { OfferCategory } from '@dropvault/shared';
 import { useAppDispatch, useAppSelector } from '../../../hooks/storeHooks';
 import { categoryLabel } from '../../../utils/format';
+import { isDateRangeInvalid } from '../catalogApi';
 import { catalogActions } from '../catalogSlice';
 
 export function OfferFilters() {
   const dispatch = useAppDispatch();
   const { filters, games } = useAppSelector((s) => s.catalog);
+  const rangeInvalid = isDateRangeInvalid(filters);
   const change = (patch: Parameters<typeof catalogActions.filtersChanged>[0]) =>
     dispatch(catalogActions.filtersChanged(patch));
 
@@ -14,7 +16,8 @@ export function OfferFilters() {
     <Stack
       direction={{ xs: 'column', md: 'row' }}
       spacing={2}
-      sx={{ mb: 3, alignItems: { md: 'center' } }}
+      useFlexGap
+      sx={{ mb: 3, flexWrap: 'wrap', alignItems: { md: 'flex-start' } }}
     >
       <TextField
         label="Search"
@@ -53,6 +56,29 @@ export function OfferFilters() {
           </MenuItem>
         ))}
       </TextField>
+      <TextField
+        label="Opens from"
+        type="datetime-local"
+        value={filters.opensFrom}
+        onChange={(e) => change({ opensFrom: e.target.value })}
+        size="small"
+        slotProps={{ inputLabel: { shrink: true } }}
+      />
+      <TextField
+        label="Opens to"
+        type="datetime-local"
+        value={filters.opensTo}
+        onChange={(e) => change({ opensTo: e.target.value })}
+        size="small"
+        error={rangeInvalid}
+        helperText={rangeInvalid ? 'Must be after "Opens from"' : undefined}
+        slotProps={{ inputLabel: { shrink: true } }}
+      />
+      {(filters.opensFrom || filters.opensTo) && (
+        <Button size="small" onClick={() => change({ opensFrom: '', opensTo: '' })}>
+          Clear dates
+        </Button>
+      )}
       <FormControlLabel
         control={
           <Switch checked={filters.live} onChange={(e) => change({ live: e.target.checked })} />

@@ -21,7 +21,7 @@ export interface CatalogState {
 
 export const initialCatalogState: CatalogState = {
   games: [],
-  filters: { q: '', gameId: '', category: '', live: false },
+  filters: { q: '', gameId: '', category: '', live: false, opensFrom: '', opensTo: '' },
   items: [],
   nextCursor: null,
   status: 'idle',
