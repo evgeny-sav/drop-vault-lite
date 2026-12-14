@@ -451,3 +451,9 @@ Never reuse tab IDs from a previous/other session. Follow these guidelines:
 ````text
 and add this to AI mistakes
 ````
+
+### 2026-12-14 18:25 · session `c74726b6`
+
+````text
+create feature branch and commit and push and create PR
+````
