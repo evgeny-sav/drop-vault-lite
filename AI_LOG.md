@@ -355,3 +355,27 @@ merge. checkout to main and update localy
 ````text
 yes, commit, push and create PR
 ````
+
+### 2026-12-14 17:20 · session `c74726b6`
+
+````text
+merged. checkout to main and update localy
+````
+
+### 2026-12-14 17:20 · session `c74726b6`
+
+````text
+docker compose down
+````
+
+### 2026-12-14 17:21 · session `c74726b6`
+
+````text
+make sure all tests run and all works
+````
+
+### 2026-12-14 17:24 · session `c74726b6`
+
+````text
+export this claude session and commit to repo
+````
