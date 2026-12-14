@@ -30,3 +30,7 @@ Every stock move (reserve, expire, convert, late re-take) is a single conditiona
 ## Trade-off accepted
 - `available` is stored data that could be derived. The CHECK constraint keeps it consistent, and storing it is what lets Prisma express the condition.
 - A request that loses the race gets an immediate 409 rather than queuing. That's correct for a drop: no waiting in line.
+- The CHECK constraint catches negative or inconsistent counters, **not lost updates**. A check-then-write version
+  (read `available`, then write an absolute value) keeps the counters consistent while overselling. Correctness rests on
+  the decrement being **relative and conditional in one statement**. Verified by mutation: swapping in check-then-write
+  made proof test 1 fail with 186 "successful" reservations for 20 units.
