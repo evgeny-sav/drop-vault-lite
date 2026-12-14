@@ -11,6 +11,8 @@ info:
     - Public events go to every socket. Private events go only to room `player:{playerId}`,
       which a socket joins when the handshake carries a valid `dv_session` cookie.
     - The server never accepts state-changing messages over the socket. All writes go through REST.
+    - The handshake is refused when its `Origin` header is not an allowed origin (the web app's, by default).
+    - Logout disconnects the session's sockets. A socket whose session has expired gets no private events and is disconnected.
 servers:
   local:
     host: localhost:3000

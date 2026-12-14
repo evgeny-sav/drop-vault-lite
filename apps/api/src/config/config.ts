@@ -33,6 +33,8 @@ export interface AppConfig {
   pspWebhookSecret: string;
   /** Where the PSP sends the browser back after paying (the web app). */
   webPublicUrl: string;
+  /** Browser origins allowed to open a realtime socket. Default: the web app's origin (ADR-0012). */
+  realtimeAllowedOrigins: string[];
 }
 
 export function loadConfig(): AppConfig {
@@ -48,6 +50,13 @@ export function loadConfig(): AppConfig {
     pspInternalUrl: process.env.PSP_INTERNAL_URL ?? 'http://localhost:4000',
     pspWebhookSecret: process.env.PSP_WEBHOOK_SECRET ?? 'dev-webhook-secret-change-me',
     webPublicUrl: process.env.WEB_PUBLIC_URL ?? 'http://localhost:8080',
+    realtimeAllowedOrigins: (
+      process.env.REALTIME_ALLOWED_ORIGINS ??
+      new URL(process.env.WEB_PUBLIC_URL ?? 'http://localhost:8080').origin
+    )
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean),
   };
 }
 
