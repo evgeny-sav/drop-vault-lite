@@ -44,7 +44,7 @@ and how they still hold.
 
 - `docs/adr/` — architecture decision records
 - `docs/sdd/README.md` — software design document; `docs/sdd/diagrams/*.puml` → SVG via `scripts/render-diagrams.sh`
-- `docs/api/openapi.yaml` — API contract, written by hand (planned)
+- `docs/api/openapi.yaml` (REST), `asyncapi.yaml` (Socket.IO events), `psp-openapi.yaml` (mock PSP): hand-written contracts; lint with `scripts/lint-api.sh`
 - `DECISIONS.md` — required decisions + AI workflow section
 - `AI_LOG.md` — verbatim prompts, in order
 
