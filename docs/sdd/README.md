@@ -72,8 +72,9 @@ Every stock move is **one conditional `updateMany`** ([ADR-0003](../adr/0003-inv
 Rules:
 - Checkout is only allowed on an `ACTIVE`, unexpired reservation owned by the caller. It creates exactly one `PENDING` order.
 - `payment.failed` → order `FAILED`, and if the reservation is still `ACTIVE` it becomes `RELEASED` (units return immediately).
-- `payment.succeeded` after the reservation expired → try to take the stock again; `PAID` if that works, otherwise `REFUNDED` ([ADR-0005](../adr/0005-webhook-idempotency.md)).
+- `payment.succeeded` after the reservation expired → try to take the stock again; `PAID` if that works, otherwise `REFUND_PENDING`, then `REFUNDED` once the PSP refund succeeds ([ADR-0005](../adr/0005-webhook-idempotency.md)).
 - `PAID`, `FAILED` and `REFUNDED` are final. A webhook for an order that is already final is stored in `webhook_events` and does nothing else.
+- `REFUND_PENDING` is not final: a redelivered webhook (same `eventId`) for such an order retries the refund instead of returning `DUPLICATE`.
 - My purchases = the caller's `orders` (offer, quantity, `created_at`/`paid_at`, status). The filter `player_id = session.player_id` is always applied on the server.
 
 ### 4.4 Idempotency ([ADR-0010](../adr/0010-request-idempotency-keys.md))
@@ -108,8 +109,9 @@ Each kind of duplicate has one guard:
 - The browser's return from the PSP (`303 → /orders/{id}`) only **shows** the status. The order page waits for `order.updated` or re-fetches.
 - The PSP call happens **outside** the DB transaction. If it fails, the `PENDING` order is deleted and the hold stays active, so a retry with the same key can try again.
 - `orders.pay_url` is stored so that a replay of `POST /orders` with the same key returns the same `payUrl`.
-- The refund call to the PSP for a `REFUNDED` order runs after commit. A failure is only logged: repeat webhooks stop early (`DUPLICATE` / `IGNORED_FINAL`),
-  so nothing retries it. A durable outbox with retries is out of scope and will be listed under "what we cut".
+- The refund call to the PSP runs after commit, with the order in `REFUND_PENDING`. Success → `REFUNDED`, `200`. Failure → **`502`**, so the PSP
+  redelivers the same event, which retries the refund (the PSP refund is safe to call twice).
+- **Cut** ([README](../../README.md#what-we-cut)): Refund delivery relies on the PSP retrying the webhook. If the PSP's retries run out, or the mock PSP restarts and loses its in-memory retry queue, the order stays REFUND_PENDING and nothing retries it. It is visible in My purchases and can be found with one query (status = REFUND_PENDING). Cut: a durable outbox with a background refund retry.
 
 ### 5.3 Expiry and drop opening
 ![Expiry](diagrams/seq-expiry.svg)
@@ -148,7 +150,7 @@ Errors are `application/problem+json` with a `code` (e.g. `SOLD_OUT`, `NOT_OPEN`
 | `offer.stock` | everyone | `offerId`, `stockLevels`, `at` | After any stock move commits |
 | `offer.opened` | everyone | `offerId`, `opensAt` | Scheduler tick sees `opensAt` pass |
 | `reservation.updated` | room `player:{id}` | `reservationId`, `offerId`, `status`, `at` | CONVERTED / EXPIRED / RELEASED |
-| `order.updated` | room `player:{id}` | `orderId`, `status`, `at` | Webhook moves the order to PAID / FAILED / REFUNDED |
+| `order.updated` | room `player:{id}` | `orderId`, `status`, `at` | Webhook moves the order to PAID / FAILED / REFUND_PENDING / REFUNDED |
 
 Events are hints sent after commit. The client re-fetches over REST on connect and reconnect, and discards events older than its last fetch (`at`).
 
@@ -192,5 +194,5 @@ Two providers are swapped: `Clock` → `FakeClock`, `PspClient` → a fake. Run 
   Both get `200` (`PROCESSED`, then `DUPLICATE`). Exactly **one** order, status `PAID`, and `sold = qty`.
 
 ### 8.3 Extra (if time allows)
-Late success with stock re-taken and with no stock (`REFUNDED`), another player's purchases giving `404`, idempotent replay of reserve and checkout,
+Late success with stock re-taken and with no stock (`REFUND_PENDING` → `REFUNDED`; refund failure → `502` → a redelivery retries the refund), another player's purchases giving `404`, idempotent replay of reserve and checkout,
 and a CI job that diffs the generated OpenAPI spec against `docs/api/openapi.yaml` ([ADR-0008](../adr/0008-docs-sdd-openapi.md)).

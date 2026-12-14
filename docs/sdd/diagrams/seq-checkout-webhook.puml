@@ -38,7 +38,16 @@ psp --> Player : 303 → web /orders/{id} (shows status only, never confirms)
 == Webhook (the only thing that confirms) ==
 hooks -> hooks : verify HMAC (401 if bad)
 hooks -> db : BEGIN; INSERT webhook_events(eventId)
-alt eventId seen before
+alt eventId seen before, order REFUND_PENDING
+  hooks -> db : ROLLBACK
+  hooks -> psp : POST /payments/{id}/refund (retry)
+  alt refund ok
+    hooks -> db : order REFUND_PENDING→REFUNDED
+    hooks --> psp : 200 PROCESSED
+  else refund failed
+    hooks --> psp : 502 REFUND_FAILED (PSP redelivers)
+  end
+else eventId seen before
   hooks -> db : ROLLBACK
   hooks --> psp : 200 DUPLICATE
 else order already final
@@ -56,11 +65,17 @@ else payment.succeeded, reservation expired (late)
   hooks -> stock : expire if still ACTIVE; then re-take\n[available -= q, sold += q WHERE available >= q]
   alt re-take ok
     hooks -> db : order PENDING→PAID; COMMIT
+    hooks --> psp : 200 PROCESSED
   else no stock (resold)
-    hooks -> db : order PENDING→REFUNDED; COMMIT
+    hooks -> db : order PENDING→REFUND_PENDING; COMMIT
     hooks -> psp : POST /payments/{id}/refund (after commit)
+    alt refund ok
+      hooks -> db : order REFUND_PENDING→REFUNDED
+      hooks --> psp : 200 PROCESSED
+    else refund failed
+      hooks --> psp : 502 REFUND_FAILED (PSP redelivers same eventId)
+    end
   end
-  hooks --> psp : 200 PROCESSED
 end
 hooks -> bus : order.updated, reservation.updated, offer.stock (after commit)
 bus -> web : live update (player room + public)

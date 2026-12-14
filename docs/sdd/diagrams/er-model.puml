@@ -103,6 +103,6 @@ orders  ||--o{ webhook_events
 legend right
   offer_category: CURRENCY_PACK | SKIN | BUNDLE
   reservation_status: ACTIVE | CONVERTED | EXPIRED | RELEASED
-  order_status: PENDING | PAID | FAILED | REFUNDED
+  order_status: PENDING | PAID | FAILED | REFUND_PENDING | REFUNDED
 endlegend
 @enduml

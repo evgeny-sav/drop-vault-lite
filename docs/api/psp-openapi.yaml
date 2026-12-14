@@ -7,7 +7,8 @@ info:
     - The API creates a payment here and redirects the player to `payUrl`.
     - On the pay page the player chooses **Succeed** or **Fail** (and can tick *deliver webhook twice* to demo idempotency).
     - The PSP then `POST`s a signed webhook to the API (`PaymentWebhook` in `openapi.yaml`) and sends the browser back to `returnUrl`.
-    - If a webhook delivery doesn't get a `2xx` reply, the PSP retries a few times with backoff.
+    - If a webhook delivery doesn't get a `2xx` reply (e.g. `502` when the store's refund call failed), the PSP redelivers the **same event**
+      (same `eventId`) a limited number of times with backoff. The retry queue is **in memory only** and is lost if the PSP restarts.
   license:
     name: MIT
     identifier: MIT

@@ -248,7 +248,7 @@ paths:
       summary: Check out an active reservation
       description: |
         Creates one `PENDING` order for the reservation and a payment at the PSP. Returns the PSP `payUrl`.
-        The order becomes `PAID`, `FAILED` or `REFUNDED` **only** through the payment webhook. The browser's return from the PSP confirms nothing.
+        The order leaves `PENDING` (to `PAID`, `FAILED` or `REFUND_PENDING`/`REFUNDED`) **only** through the payment webhook. The browser's return from the PSP confirms nothing.
 
         Error codes:
         - `409 RESERVATION_NOT_ACTIVE`: the reservation has expired, was released or was converted.
@@ -307,9 +307,11 @@ paths:
       summary: Payment result from the PSP
       description: |
         The **only** way an order leaves `PENDING` (ADR-0005).
-        - Idempotent on `eventId`: a delivery seen before answers `200 { result: DUPLICATE }` and does nothing else.
+        - Idempotent on `eventId`: a delivery seen before answers `200 { result: DUPLICATE }` and does nothing else,
+          **unless** its order is `REFUND_PENDING`, in which case the refund is retried.
         - The signature is an HMAC-SHA256 of the raw body with the shared `PSP_WEBHOOK_SECRET`, hex encoded.
-        - `payment.succeeded` on an expired reservation tries to take the stock again: `PAID` if it succeeds, otherwise `REFUNDED` (the PSP is asked to refund).
+        - `payment.succeeded` on an expired reservation tries to take the stock again: `PAID` if it succeeds. Otherwise the order is `REFUND_PENDING`
+          and the PSP refund is called: success gives `REFUNDED`; failure gives **`502`**, so the PSP retries this webhook.
         - Any `2xx` tells the PSP to stop retrying.
       security: []
       parameters:
@@ -336,6 +338,13 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '404':
           description: Unknown `orderId` (`ORDER_NOT_FOUND`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '502':
+          description: |
+            The order is `REFUND_PENDING` and the PSP refund call failed (`REFUND_FAILED`). The PSP should redeliver the webhook,
+            and the redelivery retries the refund.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -468,6 +477,7 @@ components:
         - IDEMPOTENCY_KEY_REUSED
         - INVALID_SIGNATURE
         - PAYMENT_PROVIDER_UNAVAILABLE
+        - REFUND_FAILED
         - INTERNAL
 
     LoginRequest:
@@ -580,7 +590,7 @@ components:
 
     OrderStatus:
       type: string
-      enum: [PENDING, PAID, FAILED, REFUNDED]
+      enum: [PENDING, PAID, FAILED, REFUND_PENDING, REFUNDED]
 
     CreateOrderRequest:
       type: object

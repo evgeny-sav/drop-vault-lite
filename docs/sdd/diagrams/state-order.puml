@@ -4,14 +4,21 @@ hide empty description
 [*] --> PENDING : checkout on ACTIVE reservation\n(1 order per reservation)
 PENDING --> PAID : payment.succeeded\nreservation ACTIVE → CONVERTED
 PENDING --> PAID : payment.succeeded, reservation EXPIRED,\nre-take stock succeeds [available -= q, sold += q]
-PENDING --> REFUNDED : payment.succeeded, reservation EXPIRED,\nno stock left → PSP refund
+PENDING --> REFUND_PENDING : payment.succeeded, reservation EXPIRED,\nno stock left
+REFUND_PENDING --> REFUNDED : PSP refund ok (200)
+REFUND_PENDING --> REFUND_PENDING : PSP refund failed → 502;\nPSP redelivers same eventId → retry refund
 PENDING --> FAILED : payment.failed\nreservation → RELEASED
 PAID --> [*]
 FAILED --> [*]
 REFUNDED --> [*]
+note bottom of REFUND_PENDING
+  Cut: if the PSP's retries run out (or the mock PSP restarts),
+  the order stays REFUND_PENDING. No outbox / retry job.
+end note
 note right of PENDING
   Duplicate webhook: provider_event_id already
-  in webhook_events → 200, no-op.
+  in webhook_events → 200, no-op
+  (except REFUND_PENDING: the refund is retried).
   Transition is conditional "where status = PENDING".
 end note
 @enduml

@@ -18,8 +18,10 @@ Short summary of the required decisions. Full reasoning is in [`docs/adr/`](docs
 ## 3. Webhooks — [ADR-0005](docs/adr/0005-webhook-idempotency.md)
 - **Considered (late success):** take the stock again else refund, always refund, always honour (that oversells, so it's ruled out).
 - **Chosen:** dedup on the provider `eventId` (unique `webhook_events` row) plus conditional order changes (`PENDING → …`), so a duplicate never creates a second order.
-  A late `succeeded` webhook tries to take the stock again atomically; if there's none left, the order is `REFUNDED`.
+  A late `succeeded` webhook tries to take the stock again atomically. If there's none left, the order becomes `REFUND_PENDING` and the PSP refund is called.
+  On success the order is `REFUNDED`; on failure the webhook answers `502` so the PSP retries, and a redelivery of a `REFUND_PENDING` order retries the refund.
 - **Trade-off:** a late payer may be refunded rather than served, but the store never oversells.
+- **Cut:** Refund delivery relies on the PSP retrying the webhook. If the PSP's retries run out, or the mock PSP restarts and loses its in-memory retry queue, the order stays REFUND_PENDING and nothing retries it. It is visible in My purchases and can be found with one query (status = REFUND_PENDING). Cut: a durable outbox with a background refund retry.
 
 ## Other decisions
 [Stack](docs/adr/0002-tech-stack.md) · [Auth](docs/adr/0006-auth-session-cookie.md) ·

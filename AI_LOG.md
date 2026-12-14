@@ -111,3 +111,26 @@ commit and continue with part B
 ````text
 commit, push and create PR
 ````
+
+### 2026-12-14 15:30 · session `c74726b6`
+
+````text
+<pasted_content id="8d1e">
+Scope cut: implement only what's above (502 on refund failure, REFUND_PENDING, the PSP retries the webhook). Don't build an outbox, a refund retry job, or persistent retries in the mock PSP. Write this down as a cut in three places, with the same wording:
+- ADR-0005, "Trade-off accepted"
+- DECISIONS.md, the webhooks section
+- the README, under "What we cut" (create the heading if it's missing)
+
+Wording:
+"Refund delivery relies on the PSP retrying the webhook. If the PSP's retries run out, or the mock PSP restarts and loses its in-memory retry queue, the order stays REFUND_PENDING and nothing retries it. It is visible in My purchases and can be found with one query (status = REFUND_PENDING). Cut: a durable outbox with a background refund retry."
+</pasted_content id="8d1e">
+````
+
+**Note (added by hand):** the prompt above was a pasted scope-cut instruction. It added `REFUND_PENDING`, a `502` on refund failure and PSP webhook retries to the design,
+and recorded the cut with the same wording in ADR-0005, DECISIONS.md and README.
+
+### 2026-12-14 15:33 · session `c74726b6`
+
+````text
+commit and push
+````
