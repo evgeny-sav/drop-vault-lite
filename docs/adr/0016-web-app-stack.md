@@ -19,8 +19,9 @@ layout from "Recommended Folder Structure for React 2025" (dev.to, Pramod Boda).
 - **Serving:** nginx with a proxy (one origin) / the SPA calling the api cross-origin with CORS.
 
 ## Decision
-- **Vite + React 19 + TypeScript**, **Redux Toolkit** slices with **redux-saga** for every side effect (REST calls now; the socket
-  stream through an `eventChannel` and countdown ticks in the next slices), **React Router 7**, **MUI 9** with a dark theme
+- **Vite + React 19 + TypeScript**, **Redux Toolkit** slices with **redux-saga** for every side effect (REST calls and the Socket.IO
+  stream through an `eventChannel`; countdowns tick in a small `useServerNow` hook on the server's clock, since a per-second
+  timer is view state, not a side effect), **React Router 7**, **MUI 9** with a dark theme
   (`styles/theme.ts`). API types come from `@dropvault/shared` (generated from `openapi.yaml`).
 - **Folders** (the article's layout, slices inside features, as the user chose):
   `app/` (entry, providers) · `assets/` · `components/common/` · `layouts/` · `features/<name>/` (slice, saga, api, selectors,

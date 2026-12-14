@@ -20,7 +20,8 @@ docker compose run --rm api-test     # test suite against a separate dropvault_t
   go to everyone; a player's reservation and order changes go only to that player's sockets (session cookie on the handshake).
 
 - **Web app: http://localhost:8080** (React, Redux Toolkit + redux-saga, React Router, MUI). Log in with a test login below.
-  _In progress: the drop catalog and the reserve → checkout → My purchases screens land in the next two releases._
+  Drops (search, game/category filters, "live now", countdowns, live stock), reserve 1–3 units with a hold countdown,
+  checkout on the mock PSP, an order page that follows the webhook result, and My purchases.
 
 ## Test logins
 
@@ -47,3 +48,7 @@ These are throwaway local credentials defined in `docker-compose.yml`, not secre
 ## What we cut
 
 - Refund delivery relies on the PSP retrying the webhook. If the PSP's retries run out, or the mock PSP restarts and loses its in-memory retry queue, the order stays REFUND_PENDING and nothing retries it. It is visible in My purchases and can be found with one query (status = REFUND_PENDING). Cut: a durable outbox with a background refund retry.
+- One api instance: live events use an in-process bus, so scaling out would need the Socket.IO Redis adapter (ADR-0012).
+- No browser end-to-end test: the proofs are api HTTP tests against real Postgres; the web app has unit and saga tests and was checked by hand.
+- No list of my active holds: a hold shows on the drop page where it was made; after a refresh it simply expires if unpaid.
+- The OpenAPI-generated-vs-hand-written diff (ADR-0008) is not automated; the hand-written contract is the source of truth.

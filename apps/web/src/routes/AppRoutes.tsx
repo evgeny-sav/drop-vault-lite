@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import { MainLayout } from '../layouts/MainLayout';
 import { LoginPage } from '../pages/LoginPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
+import { OfferPage } from '../pages/OfferPage';
 import { OffersPage } from '../pages/OffersPage';
 import { OrderPage } from '../pages/OrderPage';
 import { PurchasesPage } from '../pages/PurchasesPage';
@@ -19,6 +20,7 @@ export function AppRoutes() {
     <Routes>
       <Route element={<MainLayout />}>
         <Route index element={<OffersPage />} />
+        <Route path="offers/:offerId" element={<OfferPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="purchases" element={<PurchasesPage />} />
