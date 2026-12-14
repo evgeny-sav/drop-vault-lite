@@ -1,0 +1,17 @@
+@startuml state-order
+title Order lifecycle (only the webhook moves it out of PENDING)
+hide empty description
+[*] --> PENDING : checkout on ACTIVE reservation\n(1 order per reservation)
+PENDING --> PAID : payment.succeeded\nreservation ACTIVE → CONVERTED
+PENDING --> PAID : payment.succeeded, reservation EXPIRED,\nre-take stock succeeds [available -= q, sold += q]
+PENDING --> REFUNDED : payment.succeeded, reservation EXPIRED,\nno stock left → PSP refund
+PENDING --> FAILED : payment.failed\nreservation → RELEASED
+PAID --> [*]
+FAILED --> [*]
+REFUNDED --> [*]
+note right of PENDING
+  Duplicate webhook: provider_event_id already
+  in webhook_events → 200, no-op.
+  Transition is conditional "where status = PENDING".
+end note
+@enduml

@@ -1,0 +1,18 @@
+@startuml state-reservation
+title Reservation lifecycle (stock moves in brackets)
+hide empty description
+[*] --> ACTIVE : reserve 1–3 units\n[available -= q, reserved += q]
+ACTIVE --> CONVERTED : payment.succeeded before expires_at\n[reserved -= q, sold += q]
+ACTIVE --> EXPIRED : now >= expires_at (lazy or sweeper)\n[reserved -= q, available += q]
+ACTIVE --> RELEASED : payment.failed\n[reserved -= q, available += q]
+CONVERTED --> [*]
+EXPIRED --> [*]
+RELEASED --> [*]
+note right of ACTIVE
+  Not extendable or renewable.
+  Every transition is a conditional update
+  "where status = ACTIVE", so concurrent
+  sweeper / lazy expiry / webhook cannot
+  both win.
+end note
+@enduml
