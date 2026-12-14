@@ -50,7 +50,7 @@ and how they still hold.
 - `docs/adr/` — architecture decision records
 - `docs/sdd/README.md` — software design document; `docs/sdd/diagrams/*.puml` → SVG via `scripts/render-diagrams.sh`
 - `docs/api/openapi.yaml` (REST), `asyncapi.yaml` (Socket.IO events), `psp-openapi.yaml` (mock PSP): hand-written contracts; lint with `scripts/lint-api.sh`
-- `apps/api` — NestJS store API · `apps/psp` — mock payment provider (Express; pay page, signed webhooks, in-memory retries, refunds)
+- `apps/api` — NestJS store API (REST, Socket.IO gateway in `src/realtime/`) · `apps/psp` — mock payment provider (Express; pay page, signed webhooks, in-memory retries, refunds)
 - `DECISIONS.md` — required decisions + AI workflow section
 - `AI_LOG.md` — verbatim prompts, in order
 

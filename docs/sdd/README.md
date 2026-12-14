@@ -154,6 +154,10 @@ Errors are `application/problem+json` with a `code` (e.g. `SOLD_OUT`, `NOT_OPEN`
 
 Events are hints sent after commit. The client re-fetches over REST on connect and reconnect, and discards events older than its last fetch (`at`).
 
+- Implemented by `apps/api/src/realtime/` (gateway + an origin-checking Socket.IO adapter); tested in [`apps/api/test/realtime.test.ts`](../../apps/api/test/realtime.test.ts).
+- The room comes from the session cookie only. A handshake from a foreign `Origin` is refused, logout disconnects the session's sockets,
+  and an expired session gets no private events (invariant 7 holds on the socket as on REST).
+
 ## 7. Deployment
 `docker compose up --build` starts everything. On start the api runs `prisma migrate deploy` and then **re-seeds** the demo data
 (wipe + seed on every start, [ADR-0014](../adr/0014-scaffold-tooling-and-seed.md)).

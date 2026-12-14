@@ -16,6 +16,9 @@ docker compose run --rm api-test     # test suite against a separate dropvault_t
   *deliver the webhook twice* box (the store still creates one order). Start with `PSP_FAIL_REFUNDS=true docker compose up` to see a
   failed refund leave an order `REFUND_PENDING`.
 
+- Live updates: Socket.IO at `ws://localhost:3000/socket.io` (events in `docs/api/asyncapi.yaml`). Stock changes and drop openings
+  go to everyone; a player's reservation and order changes go only to that player's sockets (session cookie on the handshake).
+
 _The web app (http://localhost:8080) is being added; until then checkout ends on its (not yet served) order page._
 
 ## Test logins
