@@ -50,7 +50,7 @@ and how they still hold.
 - `docs/adr/` — architecture decision records
 - `docs/sdd/README.md` — software design document; `docs/sdd/diagrams/*.puml` → SVG via `scripts/render-diagrams.sh`
 - `docs/api/openapi.yaml` (REST), `asyncapi.yaml` (Socket.IO events), `psp-openapi.yaml` (mock PSP): hand-written contracts; lint with `scripts/lint-api.sh`
-- `apps/api` — NestJS store API (REST, Socket.IO gateway in `src/realtime/`) · `apps/psp` — mock payment provider (Express; pay page, signed webhooks, in-memory retries, refunds)
+- `apps/api` — NestJS store API (REST, Socket.IO gateway in `src/realtime/`) · `apps/web` — React SPA (Redux Toolkit + redux-saga, React Router, MUI; feature folders, ADR-0016) · `apps/psp` — mock payment provider (Express; pay page, signed webhooks, in-memory retries, refunds)
 - `DECISIONS.md` — required decisions + AI workflow section
 - `AI_LOG.md` — verbatim prompts, in order
 
@@ -65,6 +65,8 @@ Use Node 22 (`nvm use`). Run from the repo root:
   · `npx prisma generate` (client → `src/generated/prisma`, git-ignored)
 - api code is ESM: relative imports need the `.js` suffix. Constraints Prisma can't model (CHECKs, the partial unique index) live in
   hand-written migration SQL; never let a generated migration drop them.
+- web (in `apps/web`): `npm run dev` (Vite on :5173, proxies to the api on :3000) · `npm test` (Vitest + RTL + redux-saga-test-plan) · `npm run build`
+  · MUI 9 has no style props on components (`fontWeight=`, `alignItems=`): put them in `sx`
 - psp (in `apps/psp`, no database): `npm test` (Vitest), or `npm run test:psp` from the root
 - Stack: `docker compose up --build` (or `npm run up`) · tests: `docker compose run --rm api-test` (or `npm test`)
   · stop: `docker compose down` (add `-v` to drop the database volume)
