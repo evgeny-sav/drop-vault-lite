@@ -43,7 +43,8 @@ and how they still hold.
 ## Repo map (fill in as it grows)
 
 - `docs/adr/` — architecture decision records
-- `docs/sdd/` — software design document + PlantUML diagrams (planned)
+- `docs/sdd/README.md` — software design document; `docs/sdd/diagrams/*.puml` → SVG via `scripts/render-diagrams.sh`
+- `docs/api/openapi.yaml` — API contract, written by hand (planned)
 - `DECISIONS.md` — required decisions + AI workflow section
 - `AI_LOG.md` — verbatim prompts, in order
 
