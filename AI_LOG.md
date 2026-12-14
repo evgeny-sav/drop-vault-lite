@@ -134,3 +134,23 @@ and recorded the cut with the same wording in ADR-0005, DECISIONS.md and README.
 ````text
 commit and push
 ````
+
+### 2026-12-14 15:35 · session `c74726b6`
+
+````text
+merge and checkout to main and update localy
+````
+
+### 2026-12-14 15:36 · session `c74726b6`
+
+````text
+lets continue with DVL-00004-scaffold
+````
+
+**Answers in the question dialog (added by hand, scaffold):** Node 22 + .nvmrc · **re-seed on every start** (Claude had suggested seeding only if empty) · shared types generated from openapi.yaml · ESLint + Prettier
+
+### 2026-12-14 15:43 · session `c74726b6`
+
+````text
+commit and continue with part 2
+````

@@ -52,4 +52,9 @@ and how they still hold.
 
 ## Commands
 
-_To be filled once the stack is scaffolded (docker compose up, tests)._
+Use Node 22 (`nvm use`). Run from the repo root:
+- `npm install`: install all workspaces
+- `npm run gen:types`: regenerate `packages/shared/src/openapi.ts` after changing `docs/api/openapi.yaml`
+- `npm run typecheck` · `npm run lint` · `npm run format:check`
+- `npm run lint:api-docs`: lint OpenAPI/AsyncAPI (Docker) · `npm run diagrams`: render PlantUML (Docker)
+- _docker compose up / tests: added with the compose slice_

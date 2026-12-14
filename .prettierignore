@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+docs
+AI_LOG.md
+*.svg
+packages/shared/src/openapi.ts
+package-lock.json
+*.md
