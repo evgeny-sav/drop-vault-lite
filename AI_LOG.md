@@ -445,3 +445,9 @@ Never reuse tab IDs from a previous/other session. Follow these guidelines:
 4. When a tab is closed by the user or a navigation error occurs, call tabs_context_mcp to see what tabs are available</browser_instruction>
 добавь недостающийplease add filter on UI for dates. it works on backend but missing on UI
 ````
+
+### 2026-12-14 18:25 · session `c74726b6`
+
+````text
+and add this to AI mistakes
+````
