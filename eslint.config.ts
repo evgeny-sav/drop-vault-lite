@@ -11,6 +11,7 @@ export default tseslint.config(
       '**/coverage/**',
       'docs/**',
       'packages/shared/src/openapi.ts',
+      'apps/api/src/generated/**',
     ],
   },
   eslint.configs.recommended,

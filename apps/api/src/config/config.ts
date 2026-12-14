@@ -1,0 +1,36 @@
+// Environment configuration with defaults matching docs/sdd/README.md section 7.
+function int(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return fallback;
+  const value = Number.parseInt(raw, 10);
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error(`Env ${name} must be a positive integer, got "${raw}"`);
+  }
+  return value;
+}
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Env ${name} is required`);
+  return value;
+}
+
+export interface AppConfig {
+  port: number;
+  databaseUrl: string;
+  reservationTtlMinutes: number;
+  sweepIntervalMs: number;
+  sessionTtlHours: number;
+}
+
+export function loadConfig(): AppConfig {
+  return {
+    port: int('PORT', 3000),
+    databaseUrl: required('DATABASE_URL'),
+    reservationTtlMinutes: int('RESERVATION_TTL_MINUTES', 5),
+    sweepIntervalMs: int('SWEEP_INTERVAL_MS', 1000),
+    sessionTtlHours: int('SESSION_TTL_HOURS', 24),
+  };
+}
+
+export const APP_CONFIG = Symbol('APP_CONFIG');

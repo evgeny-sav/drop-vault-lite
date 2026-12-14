@@ -11,6 +11,8 @@
     "apps/*"
   ],
   "scripts": {
+    "up": "docker compose up --build",
+    "test": "docker compose run --rm api-test",
     "gen:types": "npm run gen --workspace @dropvault/shared",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
@@ -23,6 +25,7 @@
     "@eslint/js": "^9.39.5",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.2.0",
+    "jiti": "^2.7.0",
     "prettier": "^3.10.3",
     "typescript": "~5.7",
     "typescript-eslint": "^8.75.0"

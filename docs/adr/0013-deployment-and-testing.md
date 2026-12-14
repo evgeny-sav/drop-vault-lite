@@ -1,6 +1,6 @@
 # 0013. Deployment topology and test setup
 
-- **Status:** accepted
+- **Status:** accepted; test runner superseded by [ADR-0015](0015-nestjs12-esm-vitest.md) (Vitest instead of Jest)
 - **Date:** 2026-12-14
 
 ## Options considered
@@ -12,7 +12,7 @@
 ## Decision
 - **nginx, one origin** (`localhost:8080`). It serves the production SPA build and proxies `/api` and `/socket.io` (WebSocket upgrade) to `api:3000`.
   The PSP stays on its own origin (`localhost:4000`), like a real provider.
-- **Jest** (the NestJS default, `@nestjs/testing`).
+- ~~**Jest**~~ → **Vitest**, see ADR-0015.
 - **HTTP-level proof tests**: the app runs in-process, called with supertest, against a real Postgres. `Clock` and `PspClient` are replaced with fakes.
 - **`api-test` compose service** (profile `test`) uses the `dropvault_test` database in the same postgres container. Reviewers and CI run the same command:
   `docker compose run --rm api-test`.

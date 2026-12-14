@@ -29,7 +29,8 @@ Short summary of the required decisions. Full reasoning is in [`docs/adr/`](docs
 [Data model rules](docs/adr/0009-data-model-rules.md) · [Request idempotency keys](docs/adr/0010-request-idempotency-keys.md) ·
 [API conventions](docs/adr/0011-api-conventions.md) · [Real-time WebSockets](docs/adr/0012-realtime-websockets.md) ·
 [Deployment and testing](docs/adr/0013-deployment-and-testing.md) ·
-[Scaffold, tooling and seed](docs/adr/0014-scaffold-tooling-and-seed.md)
+[Scaffold, tooling and seed](docs/adr/0014-scaffold-tooling-and-seed.md) ·
+[NestJS 12 + Vitest](docs/adr/0015-nestjs12-esm-vitest.md)
 
 ## AI workflow
 - **Setup:** [ADR-0001](docs/adr/0001-ai-workflow.md). CLAUDE.md sets the invariants and a plan → approve → slice → commit loop.
