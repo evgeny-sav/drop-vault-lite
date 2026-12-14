@@ -6,7 +6,9 @@ import { APP_CONFIG, type AppConfig } from '../config/config.js';
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor(@Inject(APP_CONFIG) config: AppConfig) {
-    super({ adapter: new PrismaPg({ connectionString: config.databaseUrl }) });
+    super({
+      adapter: new PrismaPg({ connectionString: config.databaseUrl, max: config.dbPoolMax }),
+    });
   }
 
   async onModuleDestroy(): Promise<void> {

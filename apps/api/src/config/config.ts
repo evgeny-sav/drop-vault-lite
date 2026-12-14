@@ -23,6 +23,10 @@ export interface AppConfig {
   sessionTtlHours: number;
   /** Set the Secure flag on the session cookie. Off for local http; turn on behind HTTPS. */
   cookieSecure: boolean;
+  /** Run the interval sweeper / drop-opener. Tests turn it off and call SchedulerService.runOnce() themselves. */
+  schedulerEnabled: boolean;
+  /** Max pooled DB connections (pg Pool `max`). */
+  dbPoolMax: number;
 }
 
 export function loadConfig(): AppConfig {
@@ -33,6 +37,8 @@ export function loadConfig(): AppConfig {
     sweepIntervalMs: int('SWEEP_INTERVAL_MS', 1000),
     sessionTtlHours: int('SESSION_TTL_HOURS', 24),
     cookieSecure: process.env.COOKIE_SECURE === 'true',
+    schedulerEnabled: process.env.SCHEDULER_ENABLED !== 'false',
+    dbPoolMax: int('DB_POOL_MAX', 10),
   };
 }
 

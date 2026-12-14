@@ -17,13 +17,14 @@ export interface TestApp {
 
 /** Boots the real app (same configureApp as main.ts) against DATABASE_URL, with a FakeClock. Re-seeds the DB. */
 export async function createTestApp(): Promise<TestApp> {
+  process.env.SCHEDULER_ENABLED = 'false'; // tests drive the sweeper via SchedulerService.runOnce()
   const clock = new FakeClock();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(Clock)
     .useValue(clock)
     .compile();
   const app = configureApp(moduleRef.createNestApplication());
-  await app.init();
+  await app.listen(0); // a real listening server: proof test 1 fires 200 parallel HTTP requests
   const prisma = app.get(PrismaService);
   await seed(prisma, clock.now());
   return { app, prisma, clock, close: () => app.close() };
