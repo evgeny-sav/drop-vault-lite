@@ -21,6 +21,8 @@ export interface AppConfig {
   reservationTtlMinutes: number;
   sweepIntervalMs: number;
   sessionTtlHours: number;
+  /** Set the Secure flag on the session cookie. Off for local http; turn on behind HTTPS. */
+  cookieSecure: boolean;
 }
 
 export function loadConfig(): AppConfig {
@@ -30,6 +32,7 @@ export function loadConfig(): AppConfig {
     reservationTtlMinutes: int('RESERVATION_TTL_MINUTES', 5),
     sweepIntervalMs: int('SWEEP_INTERVAL_MS', 1000),
     sessionTtlHours: int('SESSION_TTL_HOURS', 24),
+    cookieSecure: process.env.COOKIE_SECURE === 'true',
   };
 }
 
