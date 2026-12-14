@@ -36,4 +36,16 @@ Short summary of the required decisions. Full reasoning is in [`docs/adr/`](docs
 ## AI workflow
 - **Setup:** [ADR-0001](docs/adr/0001-ai-workflow.md). CLAUDE.md sets the invariants and a plan → approve → slice → commit loop.
   A `UserPromptSubmit` hook writes every prompt to `AI_LOG.md`. Decisions are made in Q&A rounds with Claude and recorded as ADRs.
-- **Where Claude was wrong and how it was caught:** _TBD — tracked in [`docs/ai-mistakes.md`](docs/ai-mistakes.md) as it happens._
+- **How it went:** every slice was planned in chat, approved, built, tested (including mutation checks that break the code on
+  purpose to prove a test can fail), then committed by Claude, pushed and opened as a PR after the user's OK. Choices the user made
+  in the question dialogs are in `AI_LOG.md` and the ADRs; several overrode Claude's suggestion (NestJS over Fastify, Prisma over Kysely,
+  WebSockets over polling, cursor over offset paging, NestJS 12 + Vitest over Nest 11 + Jest).
+- **Where Claude was wrong and how it was caught** (all six in [`docs/ai-mistakes.md`](docs/ai-mistakes.md)):
+  - **A self-contradicting design (#2).** The SDD said a failed refund "is retried on the next delivery of the same webhook", while the
+    webhook flow Claude had just drawn returns `DUPLICATE` for a repeat delivery and does nothing. Caught on review of the diagram vs the text;
+    it led to the `REFUND_PENDING` state, `502` on refund failure and the explicit cut in "What we cut".
+  - **A test that proved nothing (#5).** During the duplicate-webhook mutation check, Claude's patch script failed silently and the suite ran
+    against unchanged code, so "tests still pass" meant nothing. Caught by reading the output; now every mutation check counts the patched
+    sites before trusting a result.
+  - **Process slips (#3, #4, #6):** commits mislabelled because the IDE had pre-staged files; a stacked PR merged into its old base instead of
+    `main`; the prompt hook logging a helper agent's report as a user prompt. Each was fixed and turned into a rule in CLAUDE.md or the hook.
