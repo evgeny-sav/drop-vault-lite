@@ -6,7 +6,7 @@ a small store for limited in-game offer drops. A drop has a fixed number of unit
 Requires Docker.
 
 ```bash
-docker compose up --build            # postgres, api on :3000 (re-seeds demo data on every start), mock PSP on :4000
+docker compose up --build            # open http://localhost:8080 (web), api :3000, mock PSP :4000; re-seeds demo data on start
 docker compose run --rm api-test     # test suite against a separate dropvault_test database
 ```
 
@@ -19,7 +19,8 @@ docker compose run --rm api-test     # test suite against a separate dropvault_t
 - Live updates: Socket.IO at `ws://localhost:3000/socket.io` (events in `docs/api/asyncapi.yaml`). Stock changes and drop openings
   go to everyone; a player's reservation and order changes go only to that player's sockets (session cookie on the handshake).
 
-_The web app (http://localhost:8080) is being added; until then checkout ends on its (not yet served) order page._
+- **Web app: http://localhost:8080** (React, Redux Toolkit + redux-saga, React Router, MUI). Log in with a test login below.
+  _In progress: the drop catalog and the reserve → checkout → My purchases screens land in the next two releases._
 
 ## Test logins
 

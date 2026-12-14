@@ -1,6 +1,6 @@
 # DropVault Lite — `docker compose up --build`
 # Tests: `docker compose run --rm api-test`
-# web (nginx + SPA) is added with its skeleton. psp is the mock payment provider (ADR-0007).
+# Open http://localhost:8080 (web: nginx + SPA, proxies /api and /socket.io to api). psp is the mock payment provider (ADR-0007).
 
 name: dropvault
 
@@ -39,12 +39,24 @@ services:
       DATABASE_URL: postgresql://dropvault:dropvault@postgres:5432/dropvault
       PSP_INTERNAL_URL: http://psp:4000
       WEB_PUBLIC_URL: ${WEB_PUBLIC_URL:-http://localhost:8080}
+      # Browser origins allowed to open a socket: the web app, plus the Vite dev server for local development.
+      REALTIME_ALLOWED_ORIGINS: ${REALTIME_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:5173}
     ports:
       - '3000:3000'
     depends_on:
       postgres:
         condition: service_healthy
       psp:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - '8080:8080'
+    depends_on:
+      api:
         condition: service_healthy
 
   psp:

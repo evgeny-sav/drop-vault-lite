@@ -23,7 +23,7 @@ The central one: `stock >= 0` and `sold + reserved <= stock` under any concurren
 ### 3.2 Containers
 ![Containers](diagrams/containers.svg)
 
-- **web** (nginx): serves the React SPA and proxies `/api` and `/socket.io` to the api. The browser sees **one origin** (`localhost:8080`),
+- **web** (nginx): serves the React SPA (React, Redux Toolkit + redux-saga, React Router, MUI; [ADR-0016](../adr/0016-web-app-stack.md)) and proxies `/api` and `/socket.io` to the api. The browser sees **one origin** (`localhost:8080`),
   so the `SameSite=Lax` session cookie works and there's no CORS ([ADR-0013](../adr/0013-deployment-and-testing.md)).
 - **api** (NestJS): REST, the Socket.IO gateway, the webhook receiver and the scheduler, all in **one instance** (the in-process event bus depends on that, [ADR-0012](../adr/0012-realtime-websockets.md)).
 - **psp** (mock): its pay page is opened by the browser (`localhost:4000`). It calls the api over the compose network.

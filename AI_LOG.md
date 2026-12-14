@@ -297,3 +297,37 @@ yes, build it as planned
 ````text
 commit, push and create PR
 ````
+
+### 2026-12-14 16:54 · session `c74726b6`
+
+````text
+merge. checkout to main and update localy
+````
+
+### 2026-12-14 16:58 · session `c74726b6`
+
+````text
+lets continue with DVL-00010-web. Use React Redux Redux-saga Router-dom Material-UI (ReactMUI)
+ask questions
+
+folders structure like here described https://dev.to/pramod_boda/recommended-folder-structure-for-react-2025-48mc
+````
+
+### 2026-12-14 16:59 · session `c74726b6`
+
+_Removed (by hand): the hook logged a helper agent's report (a summary of the folder-structure article) as if it were a user prompt. Not the user's words; see docs/ai-mistakes.md #6. The hook now skips such messages._
+
+**Answers in the question dialog (added by hand, web):** Redux slice, sagas and API calls live **inside each feature** (store/ only combines them) · **unit + saga tests** (Vitest + React Testing Library + redux-saga-test-plan) · **dark gaming theme** · **3 PRs** (skeleton + login; catalog + live updates; reserve → checkout → order → purchases)
+
+
+### 2026-12-14 17:01 · session `c74726b6`
+
+````text
+yes, build it and fix the hook
+````
+
+### 2026-12-14 17:09 · session `c74726b6`
+
+````text
+commit, push and create PR
+````
