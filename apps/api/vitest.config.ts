@@ -8,5 +8,7 @@ export default defineConfig({
     include: ['test/**/*.test.ts', 'src/**/*.test.ts'],
     testTimeout: 30_000,
     hookTimeout: 30_000,
+    // Test files share one database and re-seed it, so they run one after another.
+    fileParallelism: false,
   },
 });
