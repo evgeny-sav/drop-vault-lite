@@ -35,7 +35,8 @@ Short summary of the required decisions. Full reasoning is in [`docs/adr/`](docs
 
 ## AI workflow
 - **Setup:** [ADR-0001](docs/adr/0001-ai-workflow.md). CLAUDE.md sets the invariants and a plan → approve → slice → commit loop.
-  A `UserPromptSubmit` hook writes every prompt to `AI_LOG.md`. Decisions are made in Q&A rounds with Claude and recorded as ADRs.
+  A `UserPromptSubmit` hook writes every prompt to `AI_LOG.md`; the readable session transcript (prompts, replies, tool calls) is
+  [`docs/ai/claude-session.md`](docs/ai/claude-session.md), exported with `scripts/export-session.py`. Decisions are made in Q&A rounds with Claude and recorded as ADRs.
 - **How it went:** every slice was planned in chat, approved, built, tested (including mutation checks that break the code on
   purpose to prove a test can fail), then committed by Claude, pushed and opened as a PR after the user's OK. Choices the user made
   in the question dialogs are in `AI_LOG.md` and the ADRs; several overrode Claude's suggestion (NestJS over Fastify, Prisma over Kysely,
