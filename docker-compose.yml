@@ -1,6 +1,6 @@
 # DropVault Lite — `docker compose up --build`
 # Tests: `docker compose run --rm api-test`
-# web (nginx + SPA) and psp (mock payment provider) are added with their skeletons.
+# web (nginx + SPA) is added with its skeleton. psp is the mock payment provider (ADR-0007).
 
 name: dropvault
 
@@ -8,6 +8,8 @@ x-api-env: &api-env
   RESERVATION_TTL_MINUTES: ${RESERVATION_TTL_MINUTES:-5}
   SWEEP_INTERVAL_MS: ${SWEEP_INTERVAL_MS:-1000}
   SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-24}
+  # Throwaway local value, shared by api and psp to sign/verify webhooks.
+  PSP_WEBHOOK_SECRET: ${PSP_WEBHOOK_SECRET:-dev-webhook-secret-change-me}
 
 services:
   postgres:
@@ -35,11 +37,29 @@ services:
       <<: *api-env
       PORT: 3000
       DATABASE_URL: postgresql://dropvault:dropvault@postgres:5432/dropvault
+      PSP_INTERNAL_URL: http://psp:4000
+      WEB_PUBLIC_URL: ${WEB_PUBLIC_URL:-http://localhost:8080}
     ports:
       - '3000:3000'
     depends_on:
       postgres:
         condition: service_healthy
+      psp:
+        condition: service_healthy
+
+  psp:
+    build:
+      context: .
+      dockerfile: apps/psp/Dockerfile
+    environment:
+      PORT: 4000
+      PSP_PUBLIC_URL: http://localhost:4000
+      PSP_WEBHOOK_URL: http://api:3000/api/v1/webhooks/payments
+      PSP_WEBHOOK_SECRET: ${PSP_WEBHOOK_SECRET:-dev-webhook-secret-change-me}
+      # Set to true to demo a failed refund (order stays REFUND_PENDING).
+      PSP_FAIL_REFUNDS: ${PSP_FAIL_REFUNDS:-false}
+    ports:
+      - '4000:4000'
 
   api-test:
     profiles: ['test']
