@@ -74,6 +74,7 @@ entity orders {
   * status : order_status
   * idempotency_key : uuid
     provider_payment_id : text <<unique>>
+    pay_url : text
   * created_at : timestamptz
     paid_at : timestamptz
   --
@@ -102,6 +103,6 @@ orders  ||--o{ webhook_events
 legend right
   offer_category: CURRENCY_PACK | SKIN | BUNDLE
   reservation_status: ACTIVE | CONVERTED | EXPIRED | RELEASED
-  order_status: PENDING | PAID | FAILED | REFUNDED
+  order_status: PENDING | PAID | FAILED | REFUND_PENDING | REFUNDED
 endlegend
 @enduml

@@ -1,0 +1,19 @@
+@startuml containers
+!include <C4/C4_Container>
+title DropVault Lite — containers (docker compose)
+Person(player, "Player", "Browser")
+System_Boundary(dv, "DropVault Lite (docker compose)") {
+  Container(web, "web", "nginx + React/Vite SPA", "localhost:8080. Serves the SPA; proxies /api and /socket.io to api (one origin)")
+  Container(api, "api", "NestJS + Prisma", ":3000. REST /api/v1, Socket.IO gateway, webhook, sweeper/opener scheduler, Swagger UI at /docs")
+  ContainerDb(db, "postgres", "PostgreSQL 16", ":5432. dropvault + dropvault_test databases; stock CHECK constraint")
+  Container(test, "api-test", "Jest (profile: test)", "Runs the proof tests against dropvault_test")
+}
+System_Ext(psp, "psp", "Node mock PSP, localhost:4000. Pay page, webhook sender, refunds")
+Rel(player, web, "SPA, REST, WebSocket", "HTTP :8080")
+Rel(player, psp, "Pay page", "HTTP :4000")
+Rel(web, api, "Proxy /api, /socket.io", "HTTP + WS")
+Rel(api, db, "Prisma", "SQL")
+Rel(api, psp, "Create payment, refund", "HTTP psp:4000")
+Rel(psp, api, "Signed webhook", "HTTP api:3000 /api/v1/webhooks/payments")
+Rel(test, db, "Migrate + test", "SQL")
+@enduml

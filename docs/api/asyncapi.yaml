@@ -1,0 +1,120 @@
+asyncapi: 3.0.0
+info:
+  title: DropVault Lite real-time events
+  version: 1.0.0
+  description: |
+    Socket.IO events pushed by the API (ADR-0012). Every event is a **hint**:
+    it is sent only after the DB transaction commits, and REST stays the source of truth.
+    The client re-fetches on connect and on reconnect.
+
+    - Socket.IO event name = message `name` below. The payload is the message payload.
+    - Public events go to every socket. Private events go only to room `player:{playerId}`,
+      which a socket joins when the handshake carries a valid `dv_session` cookie.
+    - The server never accepts state-changing messages over the socket. All writes go through REST.
+servers:
+  local:
+    host: localhost:3000
+    pathname: /socket.io
+    protocol: ws
+    description: Socket.IO endpoint of the API (docker compose).
+    security:
+      - $ref: '#/components/securitySchemes/sessionCookie'
+
+channels:
+  public:
+    address: public
+    title: Public broadcast
+    description: Every connected socket, logged in or not.
+    messages:
+      offerStock: { $ref: '#/components/messages/offerStock' }
+      offerOpened: { $ref: '#/components/messages/offerOpened' }
+  player:
+    address: 'player:{playerId}'
+    title: Private room of one player
+    parameters:
+      playerId:
+        description: Taken from the session on the server. The client never picks the room.
+    messages:
+      reservationUpdated: { $ref: '#/components/messages/reservationUpdated' }
+      orderUpdated: { $ref: '#/components/messages/orderUpdated' }
+
+operations:
+  receiveOfferStock:
+    action: receive
+    channel: { $ref: '#/channels/public' }
+    summary: Stock counters of an offer changed (reserve, expire, release, sale, late re-take).
+    messages:
+      - $ref: '#/channels/public/messages/offerStock'
+  receiveOfferOpened:
+    action: receive
+    channel: { $ref: '#/channels/public' }
+    summary: A drop's opening time passed. It is now reservable.
+    messages:
+      - $ref: '#/channels/public/messages/offerOpened'
+  receiveReservationUpdated:
+    action: receive
+    channel: { $ref: '#/channels/player' }
+    summary: One of my reservations changed status (CONVERTED, EXPIRED, RELEASED).
+    messages:
+      - $ref: '#/channels/player/messages/reservationUpdated'
+  receiveOrderUpdated:
+    action: receive
+    channel: { $ref: '#/channels/player' }
+    summary: One of my orders changed status (PAID, FAILED, REFUNDED). Sent when the webhook lands.
+    messages:
+      - $ref: '#/channels/player/messages/orderUpdated'
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: httpApiKey
+      in: cookie
+      name: dv_session
+      description: Optional. Without it the socket receives public events only.
+
+  messages:
+    offerStock:
+      name: offer.stock
+      title: Offer stock changed
+      payload:
+        type: object
+        required: [offerId, stockLevels, at]
+        properties:
+          offerId: { type: string, format: uuid }
+          stockLevels: { $ref: './openapi.yaml#/components/schemas/StockLevels' }
+          at: { type: string, format: date-time, description: Commit time; drop events older than the last REST fetch. }
+      examples:
+        - payload:
+            offerId: 6f1c2b0e-4a8d-4e5b-9c2a-1d3e5f7a9b0c
+            stockLevels: { stock: 20, available: 17, reserved: 3, sold: 0 }
+            at: '2026-12-14T15:00:01.250Z'
+    offerOpened:
+      name: offer.opened
+      title: Drop opened
+      payload:
+        type: object
+        required: [offerId, opensAt]
+        properties:
+          offerId: { type: string, format: uuid }
+          opensAt: { type: string, format: date-time }
+    reservationUpdated:
+      name: reservation.updated
+      title: My reservation changed
+      payload:
+        type: object
+        required: [reservationId, offerId, status, at]
+        properties:
+          reservationId: { type: string, format: uuid }
+          offerId: { type: string, format: uuid }
+          status: { $ref: './openapi.yaml#/components/schemas/ReservationStatus' }
+          at: { type: string, format: date-time }
+    orderUpdated:
+      name: order.updated
+      title: My order changed
+      payload:
+        type: object
+        required: [orderId, status, at]
+        properties:
+          orderId: { type: string, format: uuid }
+          status: { $ref: './openapi.yaml#/components/schemas/OrderStatus' }
+          at: { type: string, format: date-time }

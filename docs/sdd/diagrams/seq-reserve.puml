@@ -1,0 +1,55 @@
+@startuml seq-reserve
+title Reserve 1–3 units (POST /api/v1/reservations)
+autonumber
+actor Player
+participant "web" as web
+participant "ReservationsController\n+ SessionGuard" as ctl
+participant "ReservationsService" as svc
+participant "StockService" as stock
+database "postgres" as db
+participant "EventBus → Gateway" as bus
+
+Player -> web : Reserve (qty)
+web -> ctl : POST /reservations {offerId, qty}\nIdempotency-Key: k, cookie
+ctl -> svc : reserve(player, offerId, qty, k)
+svc -> db : find reservation by (player, k)
+alt key already used
+  alt same offerId + qty
+    svc --> ctl : existing reservation (current state)
+    ctl --> web : 200 (replay)
+  else different body
+    ctl --> web : 422 IDEMPOTENCY_KEY_REUSED
+  end
+else new key
+  svc -> db : BEGIN
+  svc -> stock : releaseExpired(offerId, now)
+  stock -> db : ACTIVE→EXPIRED where expires_at <= now\n(each: reserved -= q, available += q)
+  svc -> stock : take(offerId, qty, now)
+  stock -> db : UPDATE offers SET available -= q, reserved += q\nWHERE id AND opens_at <= now AND available >= q
+  alt 0 rows
+    svc -> db : ROLLBACK
+    ctl --> web : 409 NOT_OPEN | SOLD_OUT
+  else 1 row
+    svc -> db : INSERT reservation (ACTIVE, expires_at = now + TTL, k)
+    alt unique (offer, player) WHERE ACTIVE violated
+      svc -> db : ROLLBACK (stock change undone)
+      ctl --> web : 409 ACTIVE_RESERVATION_EXISTS
+    else unique (player, k) violated (same-key race)
+      svc -> db : ROLLBACK
+      svc -> db : read winner's reservation
+      ctl --> web : 200 (replay)
+    else ok
+      svc -> db : COMMIT
+      svc -> bus : offer.stock (after commit)
+      ctl --> web : 201 reservation {expiresAt, serverTime}
+      web -> Player : countdown to expiresAt
+    end
+  end
+end
+
+note over stock, db
+  200 parallel requests on a 20-unit offer: each UPDATE takes the row lock
+  briefly, re-checks available >= q, and exactly 20 succeed.
+  CHECK (available + reserved + sold = stock, all >= 0) is the last line of defence.
+end note
+@enduml

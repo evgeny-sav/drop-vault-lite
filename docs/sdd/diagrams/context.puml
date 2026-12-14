@@ -1,0 +1,12 @@
+@startuml context
+!include <C4/C4_Context>
+title DropVault Lite — system context
+LAYOUT_LEFT_RIGHT()
+Person(player, "Player", "Browses drops, reserves 1–3 units, pays, sees My purchases")
+System(dv, "DropVault Lite", "Store for limited in-game offer drops with pooled stock")
+System_Ext(psp, "Mock Payment Provider", "Fake pay page; confirms payments by signed webhook")
+Rel(player, dv, "Uses", "HTTPS + WebSocket")
+Rel(player, psp, "Pays on", "HTTPS (redirect)")
+Rel(dv, psp, "Creates payments, refunds", "REST")
+Rel(psp, dv, "payment.succeeded / payment.failed", "Signed webhook")
+@enduml

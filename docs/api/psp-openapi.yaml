@@ -1,0 +1,106 @@
+openapi: 3.1.0
+info:
+  title: Mock Payment Provider (PSP)
+  version: 1.0.0
+  description: |
+    The fake payment provider (`apps/psp`, ADR-0007). It stands in for a real PSP and is **not** part of the store API.
+    - The API creates a payment here and redirects the player to `payUrl`.
+    - On the pay page the player chooses **Succeed** or **Fail** (and can tick *deliver webhook twice* to demo idempotency).
+    - The PSP then `POST`s a signed webhook to the API (`PaymentWebhook` in `openapi.yaml`) and sends the browser back to `returnUrl`.
+    - If a webhook delivery doesn't get a `2xx` reply (e.g. `502` when the store's refund call failed), the PSP redelivers the **same event**
+      (same `eventId`) a limited number of times with backoff. The retry queue is **in memory only** and is lost if the PSP restarts.
+  license:
+    name: MIT
+    identifier: MIT
+security: []
+servers:
+  - url: http://localhost:4000
+    description: docker compose (local)
+
+paths:
+  /payments:
+    post:
+      operationId: createPayment
+      summary: Create a payment (called by the API at checkout)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderId, amount, returnUrl]
+              properties:
+                orderId: { type: string, format: uuid, description: 'Merchant reference, echoed in the webhook.' }
+                amount: { $ref: './openapi.yaml#/components/schemas/Money' }
+                returnUrl: { type: string, format: uri }
+      responses:
+        '201':
+          description: Payment created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [paymentId, payUrl]
+                properties:
+                  paymentId: { type: string }
+                  payUrl: { type: string, format: uri }
+        '400':
+          description: Invalid request.
+
+  /payments/{paymentId}/refund:
+    post:
+      operationId: refundPayment
+      summary: Refund a payment (called by the API on a late success with no stock left)
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Refunded. Refunding twice is a no-op.
+        '404':
+          description: Unknown payment.
+
+  /pay/{paymentId}:
+    get:
+      operationId: payPage
+      summary: The fake pay page (HTML) with Succeed / Fail buttons
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: { type: string }
+        '404':
+          description: Unknown payment.
+
+  /pay/{paymentId}/complete:
+    post:
+      operationId: completePayment
+      summary: Pay page form submit. Sends the webhook(s), then redirects to `returnUrl`.
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [outcome]
+              properties:
+                outcome: { type: string, enum: [succeed, fail] }
+                deliverTwice: { type: boolean, default: false }
+      responses:
+        '303':
+          description: Redirect to `returnUrl`. It carries only `orderId`, and the web app reads the status from the API.
+        '404':
+          description: Unknown payment, or already completed.

@@ -1,0 +1,7 @@
+# Lint config for the API specs: docker run --rm -v "$PWD/docs/api":/spec redocly/cli lint --config /spec/redocly.yaml /spec/openapi.yaml /spec/psp-openapi.yaml
+extends:
+  - recommended
+rules:
+  no-server-example.com: off      # localhost is the intended server (docker compose)
+  operation-4xx-response: off     # /games, /health have no client errors
+  operation-2xx-response: off     # the PSP pay form answers 303 by design

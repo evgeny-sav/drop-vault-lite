@@ -33,6 +33,8 @@ and how they still hold.
   (e.g. `DVL-00001-ai-workflow-setup`; take the next free number).
 - **Commits.** Claude commits on the feature branch: Conventional Commits
   (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), small and real. Never squash, never rewrite history, never force-push.
+  The IDE may stage files on its own: before each commit run `git reset` (unstage all), `git add -- <explicit paths>`,
+  and check `git diff --cached --stat` against the message. Check `git show --stat` before pushing.
 - **Push and PR.** Only after the user approves the branch: Claude pushes it and opens a PR into `main` with `gh`.
   Merge only once the build and tests pass, so `main` stays working.
 - **AI_LOG.md** is appended automatically by the `UserPromptSubmit` hook
@@ -44,7 +46,7 @@ and how they still hold.
 
 - `docs/adr/` — architecture decision records
 - `docs/sdd/README.md` — software design document; `docs/sdd/diagrams/*.puml` → SVG via `scripts/render-diagrams.sh`
-- `docs/api/openapi.yaml` — API contract, written by hand (planned)
+- `docs/api/openapi.yaml` (REST), `asyncapi.yaml` (Socket.IO events), `psp-openapi.yaml` (mock PSP): hand-written contracts; lint with `scripts/lint-api.sh`
 - `DECISIONS.md` — required decisions + AI workflow section
 - `AI_LOG.md` — verbatim prompts, in order
 

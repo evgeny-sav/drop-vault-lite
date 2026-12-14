@@ -80,3 +80,57 @@ I want to have an idempotencyKey on each offer/unit/sku we sell so we use it in 
 <ide_opened_file>The user opened the file /Users/yauhenis/Development/drop-vault-lite/docs/sdd/README.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
 commit. I will double check and review in PR
 ````
+
+### 2026-12-14 14:50 · session `c74726b6`
+
+````text
+merge and checkout to main and update localy
+````
+
+### 2026-12-14 14:53 · session `c74726b6`
+
+````text
+lets continue with DVL-00003-openapi: the hand-written OpenAPI spec and the remaining SDD sections.
+````
+
+**Answers in the question dialogs (added by hand, API):**
+- API: `/api/v1` + `POST /orders` · RFC 9457 problem+json · **cursor** pagination (Claude had suggested limit/offset) ·
+  live stock: *"I want to have websockets and get updates in real time so that I dont see stale state"* (Claude had suggested polling)
+- WebSockets: Socket.IO gateway · events: offer stock, drop opened, my reservation/order · AsyncAPI 3.0 file · after-commit hints
+
+### 2026-12-14 15:12 · session `c74726b6`
+
+````text
+commit and continue with part B
+````
+
+**Answers in the question dialog (added by hand, deployment/testing):** nginx one origin · Jest · HTTP + real Postgres proof tests · compose `api-test` service with `dropvault_test`
+
+### 2026-12-14 15:20 · session `c74726b6`
+
+````text
+commit, push and create PR
+````
+
+### 2026-12-14 15:30 · session `c74726b6`
+
+````text
+<pasted_content id="8d1e">
+Scope cut: implement only what's above (502 on refund failure, REFUND_PENDING, the PSP retries the webhook). Don't build an outbox, a refund retry job, or persistent retries in the mock PSP. Write this down as a cut in three places, with the same wording:
+- ADR-0005, "Trade-off accepted"
+- DECISIONS.md, the webhooks section
+- the README, under "What we cut" (create the heading if it's missing)
+
+Wording:
+"Refund delivery relies on the PSP retrying the webhook. If the PSP's retries run out, or the mock PSP restarts and loses its in-memory retry queue, the order stays REFUND_PENDING and nothing retries it. It is visible in My purchases and can be found with one query (status = REFUND_PENDING). Cut: a durable outbox with a background refund retry."
+</pasted_content id="8d1e">
+````
+
+**Note (added by hand):** the prompt above was a pasted scope-cut instruction. It added `REFUND_PENDING`, a `502` on refund failure and PSP webhook retries to the design,
+and recorded the cut with the same wording in ADR-0005, DECISIONS.md and README.
+
+### 2026-12-14 15:33 · session `c74726b6`
+
+````text
+commit and push
+````

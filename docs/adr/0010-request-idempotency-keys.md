@@ -14,7 +14,7 @@ Stock is pooled (N identical units), and numbered stock is out of scope (brief �
 - **Storage:** a column on the resource / a generic `idempotency_keys` table that stores and replays responses (Stripe style).
 
 ## Decision
-- A required `Idempotency-Key` header (client-generated UUID, one per user action) on `POST /reservations` and `POST /checkout`.
+- A required `Idempotency-Key` header (client-generated UUID, one per user action) on `POST /api/v1/reservations` and `POST /api/v1/orders` (checkout; path set in ADR-0011).
 - Stored as `idempotency_key` on `reservations` and `orders`, with `UNIQUE (player_id, idempotency_key)`, and inserted in the
   same transaction as the stock change.
 - Retry with the same key → `200` with the existing resource in its current state. Same key with a different body → `422`.

@@ -1,0 +1,33 @@
+@startuml components-api
+!include <C4/C4_Component>
+title api — NestJS modules
+Container_Boundary(api, "api (NestJS)") {
+  Component(auth, "AuthModule", "Controller + SessionGuard", "login/logout/me; resolves player from dv_session cookie")
+  Component(catalog, "CatalogModule", "Controller + Service", "games, offers search/filter, cursor paging")
+  Component(resv, "ReservationsModule", "Controller + Service", "reserve (atomic updateMany), lazy expiry, idempotency")
+  Component(orders, "OrdersModule", "Controller + Service", "checkout, My purchases")
+  Component(hooks, "WebhooksModule", "Controller + Service", "signature check, dedup, convert / late re-take / refund")
+  Component(sched, "SchedulerModule", "Interval", "sweeper (expire holds), opener (offer.opened)")
+  Component(rt, "RealtimeModule", "Socket.IO gateway", "public + player rooms; forwards bus events")
+  Component(stock, "StockService", "Service", "the only code that moves stock counters")
+  Component(clock, "Clock", "Provider", "now(); FakeClock in tests")
+  Component(bus, "EventBus", "In-process", "after-commit domain events")
+  Component(pspc, "PspClient", "HTTP client", "createPayment, refund; faked in tests")
+  Component(prisma, "PrismaService", "Prisma Client", "transactions")
+}
+ContainerDb(db, "postgres", "PostgreSQL 16")
+System_Ext(psp, "psp", "Mock PSP")
+Rel(resv, stock, "reserve / release")
+Rel(hooks, stock, "convert / re-take / release")
+Rel(sched, stock, "release expired")
+Rel(orders, pspc, "createPayment")
+Rel(hooks, pspc, "refund")
+Rel(resv, bus, "publish")
+Rel(hooks, bus, "publish")
+Rel(sched, bus, "publish")
+Rel(bus, rt, "subscribe")
+Rel(stock, prisma, "conditional updateMany")
+Rel(prisma, db, "SQL")
+Rel(pspc, psp, "HTTP")
+Rel_L(resv, clock, "now()")
+@enduml
