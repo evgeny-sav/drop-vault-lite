@@ -1,0 +1,59 @@
+# DropVault Lite — `docker compose up --build`
+# Tests: `docker compose run --rm api-test`
+# web (nginx + SPA) and psp (mock payment provider) are added with their skeletons.
+
+name: dropvault
+
+x-api-env: &api-env
+  RESERVATION_TTL_MINUTES: ${RESERVATION_TTL_MINUTES:-5}
+  SWEEP_INTERVAL_MS: ${SWEEP_INTERVAL_MS:-1000}
+  SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-24}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: dropvault
+      POSTGRES_PASSWORD: dropvault
+      POSTGRES_DB: dropvault
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init-test-db.sql:/docker-entrypoint-initdb.d/10-init-test-db.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U dropvault -d dropvault']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      <<: *api-env
+      PORT: 3000
+      DATABASE_URL: postgresql://dropvault:dropvault@postgres:5432/dropvault
+    ports:
+      - '3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api-test:
+    profiles: ['test']
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      <<: *api-env
+      NODE_ENV: test
+      DATABASE_URL: postgresql://dropvault:dropvault@postgres:5432/dropvault_test
+    command: ['sh', '-c', 'npx prisma migrate deploy && npx vitest run']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:

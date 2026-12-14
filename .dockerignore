@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/coverage
+**/.env
+apps/api/src/generated
+.git
+.idea
+.claude
+docs/*
+!docs/api
+*.md
