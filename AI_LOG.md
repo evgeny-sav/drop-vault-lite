@@ -192,3 +192,11 @@ check that login works
 ````text
 commit and continue with DVL-00005-auth
 ````
+
+**Answer in the question dialog (added by hand, auth):** request validation with class-validator DTOs (feeds the code-generated spec diff of ADR-0008)
+
+### 2026-12-14 16:05 · session `c74726b6`
+
+````text
+commit, push and create PRs
+````
