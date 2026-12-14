@@ -230,3 +230,27 @@ lets continue with DVL-00006-reservations
 ````text
 commit, push and create PR
 ````
+
+### 2026-12-14 16:24 · session `c74726b6`
+
+````text
+run tests make sure no failed tests
+````
+
+### 2026-12-14 16:28 · session `c74726b6`
+
+````text
+merge. checkout to main and update localy
+````
+
+### 2026-12-14 16:28 · session `c74726b6`
+
+````text
+lets continue with DVL-00007-catalog: GET /offers with search, filters, live-only, cursor paging and serverTime, plus GET /games. The UI needs these.
+````
+
+### 2026-12-14 16:30 · session `c74726b6`
+
+````text
+commit, push and create PR
+````

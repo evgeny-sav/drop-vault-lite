@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 import { ClockModule } from './common/clock.js';
 import { ConfigModule } from './config/config.module.js';
 import { EventsModule } from './events/domain-events.js';
@@ -17,6 +18,7 @@ import { StockModule } from './stock/stock.module.js';
     EventsModule,
     StockModule,
     AuthModule,
+    CatalogModule,
     ReservationsModule,
     SchedulerModule,
   ],
