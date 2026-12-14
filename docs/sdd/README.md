@@ -185,12 +185,16 @@ A restart therefore clears reservations, orders and sessions.
 Vitest + SWC ([ADR-0015](../adr/0015-nestjs12-esm-vitest.md)). The Nest app boots **in-process** with real HTTP (supertest) against a **real Postgres** (`dropvault_test`, migrated before the run).
 Two providers are swapped: `Clock` → `FakeClock`, `PspClient` → a fake. Run it with `docker compose run --rm api-test` ([ADR-0013](../adr/0013-deployment-and-testing.md)).
 
-### 8.1 Proof test 1: no oversell
+### 8.1 Proof test 1: no oversell ([`apps/api/test/proof-no-oversell.test.ts`](../../apps/api/test/proof-no-oversell.test.ts))
 1. Create an offer with `stock = 20` and `opensAt` in the past, plus **200 players with sessions** (inserted directly, not via login, to keep it fast).
 2. Fire **200 parallel** `POST /reservations {qty: 1}`, one per player, each with its own `Idempotency-Key`.
 3. Assert exactly **20 × `201`** and **180 × `409 SOLD_OUT`**. In the DB: `available = 0`, `reserved = 20`, `sold = 0`, and 20 `ACTIVE` reservations.
+4. Validated by mutation: a check-then-write `take()` makes this test fail (186 successes for 20 units), see ADR-0003.
 
 ### 8.2 Proof test 2: expiry and duplicate webhook (controlled clock, no real waiting)
+Expiry half: [`apps/api/test/proof-expiry.test.ts`](../../apps/api/test/proof-expiry.test.ts) (sweeper, lazy on reserve, lazy on read, no renewal).
+Duplicate-webhook half: lands with checkout.
+
 - **Expiry:** reserve 2 units → `FakeClock.advance(TTL + 1s)` → `scheduler.runOnce()` → the reservation is `EXPIRED` and `available` is back to its starting value.
 - **Duplicate webhook:** reserve → checkout → post the same signed `payment.succeeded` webhook **twice** (same `eventId`).
   Both get `200` (`PROCESSED`, then `DUPLICATE`). Exactly **one** order, status `PAID`, and `sold = qty`.
