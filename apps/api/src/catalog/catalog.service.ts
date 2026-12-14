@@ -50,7 +50,7 @@ export class CatalogService {
     if (query.cursor) {
       const c = decodeCursor(query.cursor);
       // Keyset paging: strictly after (opensAt, id). Stable while offers are added or stock changes.
-      and.push({ OR: [{ opensAt: { gt: c.opensAt } }, { opensAt: c.opensAt, id: { gt: c.id } }] });
+      and.push({ OR: [{ opensAt: { gt: c.at } }, { opensAt: c.at, id: { gt: c.id } }] });
     }
 
     const rows = await this.prisma.offer.findMany({
@@ -64,7 +64,7 @@ export class CatalogService {
     return {
       items: page.map((r) => this.toDto(r, now)),
       nextCursor:
-        rows.length > limit && last ? encodeCursor({ opensAt: last.opensAt, id: last.id }) : null,
+        rows.length > limit && last ? encodeCursor({ at: last.opensAt, id: last.id }) : null,
       serverTime: now.toISOString(),
     };
   }

@@ -6,13 +6,17 @@ a small store for limited in-game offer drops. A drop has a fixed number of unit
 Requires Docker.
 
 ```bash
-docker compose up --build            # postgres + api on http://localhost:3000 (re-seeds demo data on every start)
+docker compose up --build            # postgres, api on :3000 (re-seeds demo data on every start), mock PSP on :4000
 docker compose run --rm api-test     # test suite against a separate dropvault_test database
 ```
 
 - API: http://localhost:3000/api/v1 · **Swagger UI: http://localhost:3000/docs** (the hand-written contract `docs/api/openapi.yaml`)
 
-_The web app (http://localhost:8080) and the mock payment provider (http://localhost:4000) are being added._
+- Mock payment provider: http://localhost:4000. Checkout sends you to its pay page with **Succeed** / **Fail** buttons and a
+  *deliver the webhook twice* box (the store still creates one order). Start with `PSP_FAIL_REFUNDS=true docker compose up` to see a
+  failed refund leave an order `REFUND_PENDING`.
+
+_The web app (http://localhost:8080) is being added; until then checkout ends on its (not yet served) order page._
 
 ## Test logins
 
@@ -34,7 +38,7 @@ Each player sees only their own purchases (enforced on the server).
 | Databases | `dropvault` (app), `dropvault_test` (tests) |
 | URL | `postgresql://dropvault:dropvault@localhost:5432/dropvault` |
 
-These are throwaway local credentials defined in `docker-compose.yml`, not secrets.
+These are throwaway local credentials defined in `docker-compose.yml`, not secrets. The same goes for the webhook signing secret shared by api and psp (`PSP_WEBHOOK_SECRET`, default `dev-webhook-secret-change-me`).
 
 ## What we cut
 

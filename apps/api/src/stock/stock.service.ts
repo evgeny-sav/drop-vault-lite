@@ -61,6 +61,46 @@ export class StockService {
     ];
   }
 
+  /**
+   * Paid in time: ACTIVE (and not yet expired) → CONVERTED, reserved -= qty, sold += qty.
+   * Returns [] if the reservation is no longer ACTIVE or has passed expires_at (then the late path applies).
+   */
+  async convert(tx: Tx, reservationId: string, now: Date): Promise<DomainEvent[]> {
+    const done = await tx.reservation.updateMany({
+      where: { id: reservationId, status: 'ACTIVE', expiresAt: { gt: now } },
+      data: { status: 'CONVERTED', closedAt: now },
+    });
+    if (done.count === 0) return [];
+    const r = await tx.reservation.findUniqueOrThrow({ where: { id: reservationId } });
+    await tx.offer.update({
+      where: { id: r.offerId },
+      data: { reserved: { decrement: r.quantity }, sold: { increment: r.quantity } },
+    });
+    return [
+      {
+        type: 'reservation.updated',
+        playerId: r.playerId,
+        reservationId: r.id,
+        offerId: r.offerId,
+        status: 'CONVERTED',
+        at: now,
+      },
+      await this.stockEvent(tx, r.offerId, now),
+    ];
+  }
+
+  /**
+   * Late payment (ADR-0005): the hold expired, so try to sell from what is available now.
+   * available -= qty, sold += qty only if available >= qty. No opens_at check: the drop was open at reserve time.
+   */
+  async sellLate(tx: Tx, offerId: string, qty: number): Promise<boolean> {
+    const { count } = await tx.offer.updateMany({
+      where: { id: offerId, available: { gte: qty } },
+      data: { available: { decrement: qty }, sold: { increment: qty } },
+    });
+    return count === 1;
+  }
+
   /** Lazy expiry: close every expired ACTIVE hold on one offer, inside the caller's transaction (ADR-0004). */
   async releaseExpiredForOffer(tx: Tx, offerId: string, now: Date): Promise<DomainEvent[]> {
     const expired = await tx.reservation.findMany({

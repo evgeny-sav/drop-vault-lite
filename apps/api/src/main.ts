@@ -6,7 +6,8 @@ import { configureApp } from './configure-app.js';
 import { setupSwagger } from './docs/swagger.js';
 
 async function bootstrap(): Promise<void> {
-  const app = configureApp(await NestFactory.create(AppModule));
+  // rawBody: the webhook signature is checked over the exact bytes the PSP signed.
+  const app = configureApp(await NestFactory.create(AppModule, { rawBody: true }));
   app.enableShutdownHooks();
   setupSwagger(app); // Swagger UI at /docs (outside the /api/v1 prefix)
   const config = app.get<AppConfig>(APP_CONFIG);

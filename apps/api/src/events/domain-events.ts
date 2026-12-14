@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { Global, Injectable, Module } from '@nestjs/common';
-import type { ReservationStatus, StockLevels } from '@dropvault/shared';
+import type { OrderStatus, ReservationStatus, StockLevels } from '@dropvault/shared';
 
 /** Domain events, published only AFTER the DB transaction commits (ADR-0012). They are hints; REST stays the truth. */
 export type DomainEvent =
@@ -13,7 +13,8 @@ export type DomainEvent =
       offerId: string;
       status: ReservationStatus;
       at: Date;
-    };
+    }
+  | { type: 'order.updated'; playerId: string; orderId: string; status: OrderStatus; at: Date };
 
 @Injectable()
 export class DomainEvents {

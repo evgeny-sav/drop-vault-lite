@@ -27,6 +27,12 @@ export interface AppConfig {
   schedulerEnabled: boolean;
   /** Max pooled DB connections (pg Pool `max`). */
   dbPoolMax: number;
+  /** api → PSP base URL (compose network). */
+  pspInternalUrl: string;
+  /** HMAC secret shared with the PSP for webhook signatures. */
+  pspWebhookSecret: string;
+  /** Where the PSP sends the browser back after paying (the web app). */
+  webPublicUrl: string;
 }
 
 export function loadConfig(): AppConfig {
@@ -39,6 +45,9 @@ export function loadConfig(): AppConfig {
     cookieSecure: process.env.COOKIE_SECURE === 'true',
     schedulerEnabled: process.env.SCHEDULER_ENABLED !== 'false',
     dbPoolMax: int('DB_POOL_MAX', 10),
+    pspInternalUrl: process.env.PSP_INTERNAL_URL ?? 'http://localhost:4000',
+    pspWebhookSecret: process.env.PSP_WEBHOOK_SECRET ?? 'dev-webhook-secret-change-me',
+    webPublicUrl: process.env.WEB_PUBLIC_URL ?? 'http://localhost:8080',
   };
 }
 
