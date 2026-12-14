@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 .idea/
 docs/AC10_FullStack_DropVault_Lite_Candidate_Brief.pdf
+
+# Prisma generated client
+apps/api/src/generated/

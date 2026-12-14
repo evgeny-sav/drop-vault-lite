@@ -1,0 +1,156 @@
+// DropVault Lite data model. See docs/sdd/README.md section 4 and docs/sdd/diagrams/er-model.puml.
+// Constraints Prisma cannot express (CHECKs, the partial unique index) are hand-written in the migration SQL.
+// Every new migration must keep them, so review generated SQL for DROP statements touching them.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OfferCategory {
+  CURRENCY_PACK
+  SKIN
+  BUNDLE
+
+  @@map("offer_category")
+}
+
+enum ReservationStatus {
+  ACTIVE
+  CONVERTED
+  EXPIRED
+  RELEASED
+
+  @@map("reservation_status")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUND_PENDING
+  REFUNDED
+
+  @@map("order_status")
+}
+
+model Player {
+  id           String        @id @default(uuid()) @db.Uuid
+  username     String        @unique
+  displayName  String        @map("display_name")
+  passwordHash String        @map("password_hash")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  sessions     Session[]
+  reservations Reservation[]
+  orders       Order[]
+
+  @@map("players")
+}
+
+/// id = sha-256 of the cookie token; the raw token is never stored.
+model Session {
+  id        String   @id
+  playerId  String   @map("player_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([playerId])
+  @@map("sessions")
+}
+
+model Game {
+  id     String  @id @default(uuid()) @db.Uuid
+  name   String  @unique
+  offers Offer[]
+
+  @@map("games")
+}
+
+/// Stock counters: available + reserved + sold = stock, all >= 0 (CHECK in migration SQL).
+model Offer {
+  id           String        @id @default(uuid()) @db.Uuid
+  gameId       String        @map("game_id") @db.Uuid
+  name         String
+  category     OfferCategory
+  priceCents   Int           @map("price_cents")
+  currency     String        @db.Char(3)
+  opensAt      DateTime      @map("opens_at") @db.Timestamptz(3)
+  stock        Int
+  available    Int
+  reserved     Int           @default(0)
+  sold         Int           @default(0)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  game         Game          @relation(fields: [gameId], references: [id])
+  reservations Reservation[]
+  orders       Order[]
+
+  @@index([opensAt, id])
+  @@index([gameId])
+  @@map("offers")
+}
+
+/// quantity CHECK 1..3 and UNIQUE (offer_id, player_id) WHERE status = 'ACTIVE' are in migration SQL.
+model Reservation {
+  id             String            @id @default(uuid()) @db.Uuid
+  offerId        String            @map("offer_id") @db.Uuid
+  playerId       String            @map("player_id") @db.Uuid
+  quantity       Int
+  status         ReservationStatus @default(ACTIVE)
+  idempotencyKey String            @map("idempotency_key") @db.Uuid
+  expiresAt      DateTime          @map("expires_at") @db.Timestamptz(3)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  closedAt       DateTime?         @map("closed_at") @db.Timestamptz(3)
+  offer          Offer             @relation(fields: [offerId], references: [id])
+  player         Player            @relation(fields: [playerId], references: [id])
+  order          Order?
+
+  @@unique([playerId, idempotencyKey])
+  @@index([status, expiresAt])
+  @@index([offerId, status])
+  @@map("reservations")
+}
+
+model Order {
+  id                String         @id @default(uuid()) @db.Uuid
+  reservationId     String         @unique @map("reservation_id") @db.Uuid
+  playerId          String         @map("player_id") @db.Uuid
+  offerId           String         @map("offer_id") @db.Uuid
+  quantity          Int
+  amountCents       Int            @map("amount_cents")
+  currency          String         @db.Char(3)
+  status            OrderStatus    @default(PENDING)
+  idempotencyKey    String         @map("idempotency_key") @db.Uuid
+  providerPaymentId String?        @unique @map("provider_payment_id")
+  payUrl            String?        @map("pay_url")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  paidAt            DateTime?      @map("paid_at") @db.Timestamptz(3)
+  reservation       Reservation    @relation(fields: [reservationId], references: [id])
+  player            Player         @relation(fields: [playerId], references: [id])
+  offer             Offer          @relation(fields: [offerId], references: [id])
+  webhookEvents     WebhookEvent[]
+
+  @@unique([playerId, idempotencyKey])
+  @@index([playerId, createdAt(sort: Desc), id])
+  @@index([status])
+  @@map("orders")
+}
+
+/// PK provider_event_id makes webhook processing idempotent (ADR-0005).
+model WebhookEvent {
+  providerEventId String   @id @map("provider_event_id")
+  orderId         String   @map("order_id") @db.Uuid
+  type            String
+  payload         Json
+  receivedAt      DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+  order           Order    @relation(fields: [orderId], references: [id])
+
+  @@index([orderId])
+  @@map("webhook_events")
+}

@@ -134,3 +134,61 @@ and recorded the cut with the same wording in ADR-0005, DECISIONS.md and README.
 ````text
 commit and push
 ````
+
+### 2026-12-14 15:35 · session `c74726b6`
+
+````text
+merge and checkout to main and update localy
+````
+
+### 2026-12-14 15:36 · session `c74726b6`
+
+````text
+lets continue with DVL-00004-scaffold
+````
+
+**Answers in the question dialog (added by hand, scaffold):** Node 22 + .nvmrc · **re-seed on every start** (Claude had suggested seeding only if empty) · shared types generated from openapi.yaml · ESLint + Prettier
+
+### 2026-12-14 15:43 · session `c74726b6`
+
+````text
+commit and continue with part 2
+````
+
+### 2026-12-14 15:46 · session `c74726b6`
+
+````text
+makesure we use typescript
+````
+
+**Answer in the question dialog (added by hand, scaffold):** NestJS 12 is ESM-only; Claude suggested Nest 11 + Jest; user chose **NestJS 12 + Vitest**.
+
+### 2026-12-14 15:52 · session `c74726b6`
+
+````text
+cant see docker compose. please add docker compose.
+````
+
+### 2026-12-14 15:56 · session `c74726b6`
+
+````text
+document user:password
+````
+
+### 2026-12-14 15:57 · session `c74726b6`
+
+````text
+open swagget in browser
+````
+
+### 2026-12-14 15:59 · session `c74726b6`
+
+````text
+check that login works
+````
+
+### 2026-12-14 16:00 · session `c74726b6`
+
+````text
+commit and continue with DVL-00005-auth
+````

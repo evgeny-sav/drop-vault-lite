@@ -155,15 +155,16 @@ Errors are `application/problem+json` with a `code` (e.g. `SOLD_OUT`, `NOT_OPEN`
 Events are hints sent after commit. The client re-fetches over REST on connect and reconnect, and discards events older than its last fetch (`at`).
 
 ## 7. Deployment
-`docker compose up --build` starts everything. The api runs `prisma migrate deploy` and the idempotent seed on start.
+`docker compose up --build` starts everything. On start the api runs `prisma migrate deploy` and then **re-seeds** the demo data
+(wipe + seed on every start, [ADR-0014](../adr/0014-scaffold-tooling-and-seed.md)).
 
 | Service | Image | Host port | Notes |
 |---|---|---|---|
 | `web` | nginx + built SPA | 8080 | Proxies `/api`, `/socket.io` → `api:3000` |
-| `api` | Node 22 + NestJS | 3000 | Swagger UI `/docs`. Healthcheck `/api/v1/health` |
+| `api` | Node 22 + NestJS 12 (ESM) + Prisma 7 | 3000 | Swagger UI `/docs`. Healthcheck `/api/v1/health` |
 | `psp` | Node 22 | 4000 | Pay page; webhook → `api:3000` |
-| `postgres` | postgres:16-alpine | 5432 | Init script creates `dropvault_test` |
-| `api-test` | same as api (profile `test`) | – | `docker compose run --rm api-test` |
+| `postgres` | postgres:16-alpine | 5432 | `docker/postgres/init-test-db.sql` creates `dropvault_test` |
+| `api-test` | same as api (profile `test`) | – | `docker compose run --rm api-test` (Vitest) |
 
 | Env (api) | Default | Purpose |
 |---|---|---|
@@ -176,11 +177,12 @@ Events are hints sent after commit. The client re-fetches over REST on connect a
 | `WEB_PUBLIC_URL` | `http://localhost:8080` | `returnUrl` after payment |
 | `SESSION_TTL_HOURS` | `24` | Session lifetime |
 
-**Seed** (idempotent): 2 games, ~40 offers across 3 categories, 2 players (test logins in the README).
-Opening times are relative to seed time, so every demo has drops that are live, opening within a few minutes, and opening later.
+**Seed** (re-run on every start): 2 games, ~40 offers across 3 categories, 2 players: `alice`/`alice123`, `bob`/`bob123` ([README](../../README.md#test-logins)).
+Opening times are relative to start time, so every demo has drops that are live, opening within a few minutes, and opening later.
+A restart therefore clears reservations, orders and sessions.
 
 ## 8. Testing strategy
-Jest. The Nest app boots **in-process** with real HTTP (supertest) against a **real Postgres** (`dropvault_test`, migrated before the run).
+Vitest + SWC ([ADR-0015](../adr/0015-nestjs12-esm-vitest.md)). The Nest app boots **in-process** with real HTTP (supertest) against a **real Postgres** (`dropvault_test`, migrated before the run).
 Two providers are swapped: `Clock` → `FakeClock`, `PspClient` → a fake. Run it with `docker compose run --rm api-test` ([ADR-0013](../adr/0013-deployment-and-testing.md)).
 
 ### 8.1 Proof test 1: no oversell
