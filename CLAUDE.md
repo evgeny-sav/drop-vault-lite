@@ -57,4 +57,9 @@ Use Node 22 (`nvm use`). Run from the repo root:
 - `npm run gen:types`: regenerate `packages/shared/src/openapi.ts` after changing `docs/api/openapi.yaml`
 - `npm run typecheck` · `npm run lint` · `npm run format:check`
 - `npm run lint:api-docs`: lint OpenAPI/AsyncAPI (Docker) · `npm run diagrams`: render PlantUML (Docker)
-- _docker compose up / tests: added with the compose slice_
+- api (in `apps/api`, needs `DATABASE_URL`): `npm run build` · `npm test` (Vitest) · `npm run db:migrate` · `npm run db:seed`
+  · `npx prisma generate` (client → `src/generated/prisma`, git-ignored)
+- api code is ESM: relative imports need the `.js` suffix. Constraints Prisma can't model (CHECKs, the partial unique index) live in
+  hand-written migration SQL; never let a generated migration drop them.
+- Stack: `docker compose up --build` (or `npm run up`) · tests: `docker compose run --rm api-test` (or `npm test`)
+  · stop: `docker compose down` (add `-v` to drop the database volume)
