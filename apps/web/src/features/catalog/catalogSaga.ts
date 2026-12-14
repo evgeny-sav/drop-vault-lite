@@ -3,7 +3,13 @@ import type { Game, OfferPage, OfferWithServerTime } from '@dropvault/shared';
 import { all, call, debounce, put, select, takeLatest } from 'redux-saga/effects';
 import type { RootState } from '../../store';
 import { realtimeActions } from '../realtime/realtimeSlice';
-import { fetchGames, fetchOffer, fetchOffers, type OfferFilters } from './catalogApi';
+import {
+  fetchGames,
+  fetchOffer,
+  fetchOffers,
+  isDateRangeInvalid,
+  type OfferFilters,
+} from './catalogApi';
 import { catalogActions } from './catalogSlice';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : 'Something went wrong.');
@@ -19,6 +25,8 @@ function* loadGames() {
 }
 
 export function* loadOffers() {
+  const current: OfferFilters = yield select(selectFilters);
+  if (isDateRangeInvalid(current)) return;
   yield put(catalogActions.offersRequested());
   try {
     const filters: OfferFilters = yield select(selectFilters);

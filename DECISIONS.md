@@ -41,7 +41,7 @@ Short summary of the required decisions. Full reasoning is in [`docs/adr/`](docs
   purpose to prove a test can fail), then committed by Claude, pushed and opened as a PR after the user's OK. Choices the user made
   in the question dialogs are in `AI_LOG.md` and the ADRs; several overrode Claude's suggestion (NestJS over Fastify, Prisma over Kysely,
   WebSockets over polling, cursor over offset paging, NestJS 12 + Vitest over Nest 11 + Jest).
-- **Where Claude was wrong and how it was caught** (all six in [`docs/ai-mistakes.md`](docs/ai-mistakes.md)):
+- **Where Claude was wrong and how it was caught** (all seven in [`docs/ai-mistakes.md`](docs/ai-mistakes.md)):
   - **A self-contradicting design (#2).** The SDD said a failed refund "is retried on the next delivery of the same webhook", while the
     webhook flow Claude had just drawn returns `DUPLICATE` for a repeat delivery and does nothing. Caught on review of the diagram vs the text;
     it led to the `REFUND_PENDING` state, `502` on refund failure and the explicit cut in "What we cut".
@@ -50,3 +50,5 @@ Short summary of the required decisions. Full reasoning is in [`docs/adr/`](docs
     sites before trusting a result.
   - **Process slips (#3, #4, #6):** commits mislabelled because the IDE had pre-staged files; a stacked PR merged into its old base instead of
     `main`; the prompt hook logging a helper agent's report as a user prompt. Each was fixed and turned into a rule in CLAUDE.md or the hook.
+  - **A missed requirement (#7).** The brief asks for an opening-date-range filter. Claude built it in the api but left it out of the UI,
+    then reported the catalog as done. Caught when the user asked for a line-by-line check against the brief; fixed in DVL-00014.
