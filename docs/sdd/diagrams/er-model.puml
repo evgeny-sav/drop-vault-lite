@@ -1,0 +1,107 @@
+@startuml er-model
+title DropVault Lite — data model
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+
+entity players {
+  * id : uuid <<PK>>
+  --
+  * username : text <<unique>>
+  * display_name : text
+  * password_hash : text
+  * created_at : timestamptz
+}
+
+entity sessions {
+  * id : text <<PK>> (sha-256 of cookie token)
+  --
+  * player_id : uuid <<FK>>
+  * expires_at : timestamptz
+  * created_at : timestamptz
+}
+
+entity games {
+  * id : uuid <<PK>>
+  --
+  * name : text <<unique>>
+}
+
+entity offers {
+  * id : uuid <<PK>>
+  --
+  * game_id : uuid <<FK>>
+  * name : text
+  * category : offer_category
+  * price_cents : int
+  * currency : char(3)
+  * opens_at : timestamptz
+  * stock : int
+  * available : int
+  * reserved : int
+  * sold : int
+  --
+  CHECK available >= 0 AND reserved >= 0 AND sold >= 0
+  CHECK available + reserved + sold = stock
+}
+
+entity reservations {
+  * id : uuid <<PK>>
+  --
+  * offer_id : uuid <<FK>>
+  * player_id : uuid <<FK>>
+  * quantity : int (CHECK 1..3)
+  * status : reservation_status
+  * idempotency_key : uuid
+  * expires_at : timestamptz
+  * created_at : timestamptz
+    closed_at : timestamptz
+  --
+  UNIQUE (player_id, idempotency_key)
+  UNIQUE (offer_id, player_id) WHERE status = 'ACTIVE'
+  INDEX (status, expires_at)
+}
+
+entity orders {
+  * id : uuid <<PK>>
+  --
+  * reservation_id : uuid <<FK, unique>>
+  * player_id : uuid <<FK>>
+  * offer_id : uuid <<FK>>
+  * quantity : int
+  * amount_cents : int
+  * currency : char(3)
+  * status : order_status
+  * idempotency_key : uuid
+    provider_payment_id : text <<unique>>
+  * created_at : timestamptz
+    paid_at : timestamptz
+  --
+  UNIQUE (player_id, idempotency_key)
+  INDEX (player_id, created_at)
+}
+
+entity webhook_events {
+  * provider_event_id : text <<PK>>
+  --
+  * order_id : uuid <<FK>>
+  * type : text (payment.succeeded | payment.failed)
+  * payload : jsonb
+  * received_at : timestamptz
+}
+
+players ||--o{ sessions
+players ||--o{ reservations
+players ||--o{ orders
+games   ||--o{ offers
+offers  ||--o{ reservations
+offers  ||--o{ orders
+reservations ||--o| orders
+orders  ||--o{ webhook_events
+
+legend right
+  offer_category: CURRENCY_PACK | SKIN | BUNDLE
+  reservation_status: ACTIVE | CONVERTED | EXPIRED | RELEASED
+  order_status: PENDING | PAID | FAILED | REFUNDED
+endlegend
+@enduml

@@ -2,16 +2,31 @@
 
 Short summary of the required decisions. Full reasoning is in [`docs/adr/`](docs/adr/).
 
-## 1. Inventory and concurrency
-_TBD — phase 1._
+## 1. Inventory and concurrency — [ADR-0003](docs/adr/0003-inventory-concurrency.md)
+- **Considered:** atomic conditional UPDATE, `SELECT … FOR UPDATE`, optimistic version, Redis Lua.
+- **Chosen:** one atomic conditional update in PostgreSQL via Prisma `updateMany`
+  (`where available >= qty and opens_at <= now` → `available -= qty, reserved += qty`), in the same transaction as the reservation insert.
+  A DB CHECK constraint (`available + reserved + sold = stock`, all `>= 0`) makes an oversell impossible even if the app code has a bug.
+- **Trade-off:** we store a derived `available` counter so Prisma can express the condition; a request that loses the race gets an immediate 409 instead of queuing.
 
-## 2. Reservation expiry
-_TBD — phase 1._
+## 2. Reservation expiry — [ADR-0004](docs/adr/0004-reservation-expiry.md)
+- **Considered:** sweeper only, lazy expiry on read only, lazy + sweeper, Redis TTL.
+- **Chosen:** reservations live in Postgres with `expires_at`. Expired holds are released lazily inside reserve, checkout and webhook transactions,
+  and by an interval sweeper. The release is conditional on `status = ACTIVE`, so they race safely. Time comes from an injectable clock.
+- **Trade-off:** two places run expiry (sharing one function); the UI may briefly show a hold that has already expired, but correctness doesn't depend on that.
 
-## 3. Webhooks: idempotency and late `succeeded` after expiry/resale
-_TBD — phase 1._
+## 3. Webhooks — [ADR-0005](docs/adr/0005-webhook-idempotency.md)
+- **Considered (late success):** take the stock again else refund, always refund, always honour (that oversells, so it's ruled out).
+- **Chosen:** dedup on the provider `eventId` (unique `webhook_events` row) plus conditional order changes (`PENDING → …`), so a duplicate never creates a second order.
+  A late `succeeded` webhook tries to take the stock again atomically; if there's none left, the order is `REFUNDED`.
+- **Trade-off:** a late payer may be refunded rather than served, but the store never oversells.
+
+## Other decisions
+[Stack](docs/adr/0002-tech-stack.md) · [Auth](docs/adr/0006-auth-session-cookie.md) ·
+[Mock PSP](docs/adr/0007-mock-psp-service.md) · [SDD and OpenAPI](docs/adr/0008-docs-sdd-openapi.md) ·
+[Data model rules](docs/adr/0009-data-model-rules.md) · [Request idempotency keys](docs/adr/0010-request-idempotency-keys.md)
 
 ## AI workflow
 - **Setup:** [ADR-0001](docs/adr/0001-ai-workflow.md). CLAUDE.md sets the invariants and a plan → approve → slice → commit loop.
-  A `UserPromptSubmit` hook writes every prompt to `AI_LOG.md`.
-- **Where Claude was wrong and how it was caught:** _TBD — tracked in `docs/ai-mistakes.md` as it happens._
+  A `UserPromptSubmit` hook writes every prompt to `AI_LOG.md`. Decisions are made in Q&A rounds with Claude and recorded as ADRs.
+- **Where Claude was wrong and how it was caught:** _TBD — tracked in [`docs/ai-mistakes.md`](docs/ai-mistakes.md) as it happens._

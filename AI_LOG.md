@@ -49,3 +49,34 @@ check now
 ````text
 yes
 ````
+
+### 2026-12-14 14:14 · session `c74726b6`
+
+````text
+now lets plan and create SDD.
+- plantuml and API documentation
+- OpenApi schema (after data model is approved)
+ ask questions.
+````
+
+**Answers in the question dialogs (added by hand, SDD planning):**
+- Round 1: PostgreSQL · atomic conditional UPDATE · lazy expiry + sweeper · late success → take stock again, else refund
+- Round 2: **NestJS** (Claude had suggested Fastify) · **Prisma** (Claude had suggested Kysely) · session cookie · mock PSP as a separate service
+- Round 3: `available` counter + CHECK · OpenAPI **both** design-first YAML and generated-and-diffed · `.puml` + committed SVG · npm workspaces monorepo
+- Data model: failed payment releases the hold at once · one ACTIVE hold per player per offer · username + password · `games` table
+
+### 2026-12-14 14:35 · session `c74726b6`
+
+````text
+<ide_opened_file>The user opened the file /Users/yauhenis/Development/drop-vault-lite/docs/adr/0009-data-model-rules.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+I want to have an idempotencyKey on each offer/unit/sku we sell so we use it in transactions/requests to avoit reserving/buying same thing twice
+````
+
+**Answers in the question dialog (added by hand, idempotency):** key per request (`Idempotency-Key` header), not per unit · stored as a column on the resource (`reservations`/`orders`)
+
+### 2026-12-14 14:41 · session `c74726b6`
+
+````text
+<ide_opened_file>The user opened the file /Users/yauhenis/Development/drop-vault-lite/docs/sdd/README.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+commit. I will double check and review in PR
+````
