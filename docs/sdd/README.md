@@ -193,7 +193,8 @@ Two providers are swapped: `Clock` → `FakeClock`, `PspClient` → a fake. Run 
 
 ### 8.2 Proof test 2: expiry and duplicate webhook (controlled clock, no real waiting)
 Expiry half: [`apps/api/test/proof-expiry.test.ts`](../../apps/api/test/proof-expiry.test.ts) (sweeper, lazy on reserve, lazy on read, no renewal).
-Duplicate-webhook half: lands with checkout.
+Duplicate-webhook half: [`apps/api/test/proof-duplicate-webhook.test.ts`](../../apps/api/test/proof-duplicate-webhook.test.ts) (same event twice, and the same event redelivered 5 times in parallel).
+The mock PSP's own behaviour (signing, "deliver twice", redelivery with backoff, refunds) is tested in [`apps/psp/test/psp.test.ts`](../../apps/psp/test/psp.test.ts).
 
 - **Expiry:** reserve 2 units → `FakeClock.advance(TTL + 1s)` → `scheduler.runOnce()` → the reservation is `EXPIRED` and `available` is back to its starting value.
 - **Duplicate webhook:** reserve → checkout → post the same signed `payment.succeeded` webhook **twice** (same `eventId`).

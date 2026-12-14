@@ -61,6 +61,10 @@ paths:
           description: Refunded. Refunding twice is a no-op.
         '404':
           description: Unknown payment.
+        '409':
+          description: The payment has not succeeded, so there is nothing to refund.
+        '503':
+          description: Refund failed (demo switch `PSP_FAIL_REFUNDS=true`). The store answers the webhook with `502` and the PSP redelivers it.
 
   /pay/{paymentId}:
     get:
