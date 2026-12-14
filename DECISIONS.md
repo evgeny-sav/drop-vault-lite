@@ -24,7 +24,9 @@ Short summary of the required decisions. Full reasoning is in [`docs/adr/`](docs
 ## Other decisions
 [Stack](docs/adr/0002-tech-stack.md) · [Auth](docs/adr/0006-auth-session-cookie.md) ·
 [Mock PSP](docs/adr/0007-mock-psp-service.md) · [SDD and OpenAPI](docs/adr/0008-docs-sdd-openapi.md) ·
-[Data model rules](docs/adr/0009-data-model-rules.md) · [Request idempotency keys](docs/adr/0010-request-idempotency-keys.md)
+[Data model rules](docs/adr/0009-data-model-rules.md) · [Request idempotency keys](docs/adr/0010-request-idempotency-keys.md) ·
+[API conventions](docs/adr/0011-api-conventions.md) · [Real-time WebSockets](docs/adr/0012-realtime-websockets.md) ·
+[Deployment and testing](docs/adr/0013-deployment-and-testing.md)
 
 ## AI workflow
 - **Setup:** [ADR-0001](docs/adr/0001-ai-workflow.md). CLAUDE.md sets the invariants and a plan → approve → slice → commit loop.

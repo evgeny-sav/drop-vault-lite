@@ -80,3 +80,34 @@ I want to have an idempotencyKey on each offer/unit/sku we sell so we use it in 
 <ide_opened_file>The user opened the file /Users/yauhenis/Development/drop-vault-lite/docs/sdd/README.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
 commit. I will double check and review in PR
 ````
+
+### 2026-12-14 14:50 · session `c74726b6`
+
+````text
+merge and checkout to main and update localy
+````
+
+### 2026-12-14 14:53 · session `c74726b6`
+
+````text
+lets continue with DVL-00003-openapi: the hand-written OpenAPI spec and the remaining SDD sections.
+````
+
+**Answers in the question dialogs (added by hand, API):**
+- API: `/api/v1` + `POST /orders` · RFC 9457 problem+json · **cursor** pagination (Claude had suggested limit/offset) ·
+  live stock: *"I want to have websockets and get updates in real time so that I dont see stale state"* (Claude had suggested polling)
+- WebSockets: Socket.IO gateway · events: offer stock, drop opened, my reservation/order · AsyncAPI 3.0 file · after-commit hints
+
+### 2026-12-14 15:12 · session `c74726b6`
+
+````text
+commit and continue with part B
+````
+
+**Answers in the question dialog (added by hand, deployment/testing):** nginx one origin · Jest · HTTP + real Postgres proof tests · compose `api-test` service with `dropvault_test`
+
+### 2026-12-14 15:20 · session `c74726b6`
+
+````text
+commit, push and create PR
+````

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft. Section 4 (data model) is up for review; the other sections come next |
+| **Status** | Draft v1. All sections written; the code must match it |
 | **Decisions** | [`docs/adr/`](../adr/) · summary in [`DECISIONS.md`](../../DECISIONS.md) |
 | **Diagrams** | PlantUML sources in [`diagrams/`](diagrams/). Re-render with `scripts/render-diagrams.sh` |
 
@@ -16,7 +16,26 @@ The invariants are listed in [`CLAUDE.md`](../../CLAUDE.md#invariants-never-viol
 The central one: `stock >= 0` and `sold + reserved <= stock` under any concurrency.
 
 ## 3. Architecture
-_Planned: system context and container (docker compose) diagrams._
+
+### 3.1 System context
+![System context](diagrams/context.svg)
+
+### 3.2 Containers
+![Containers](diagrams/containers.svg)
+
+- **web** (nginx): serves the React SPA and proxies `/api` and `/socket.io` to the api. The browser sees **one origin** (`localhost:8080`),
+  so the `SameSite=Lax` session cookie works and there's no CORS ([ADR-0013](../adr/0013-deployment-and-testing.md)).
+- **api** (NestJS): REST, the Socket.IO gateway, the webhook receiver and the scheduler, all in **one instance** (the in-process event bus depends on that, [ADR-0012](../adr/0012-realtime-websockets.md)).
+- **psp** (mock): its pay page is opened by the browser (`localhost:4000`). It calls the api over the compose network.
+- **postgres**: the `dropvault` database, plus `dropvault_test` for the tests.
+
+### 3.3 api components
+![api components](diagrams/components-api.svg)
+
+- **StockService** is the only code that changes the `offers` stock counters. Every change is one conditional `updateMany`.
+- **Clock** is injected everywhere time matters. Tests swap in a `FakeClock`.
+- **EventBus** publishes only after the transaction commits. The gateway forwards events to sockets.
+- **PspClient** wraps the PSP's HTTP API. Tests swap in a fake.
 
 ## 4. Data model
 
@@ -62,8 +81,8 @@ Each kind of duplicate has one guard:
 
 | Duplicate | Guard | Result for the caller |
 |---|---|---|
-| Retried `POST /reservations` (double-click, network retry) | `Idempotency-Key` header → unique `(player_id, idempotency_key)` on `reservations` | Same reservation, `200` |
-| Retried `POST /checkout` | `Idempotency-Key` header → unique `(player_id, idempotency_key)` on `orders` | Same order and pay URL, `200` |
+| Retried `POST /api/v1/reservations` (double-click, network retry) | `Idempotency-Key` header → unique `(player_id, idempotency_key)` on `reservations` | Same reservation, `200` |
+| Retried `POST /api/v1/orders` (checkout) | `Idempotency-Key` header → unique `(player_id, idempotency_key)` on `orders` | Same order and pay URL, `200` |
 | Second checkout for the same reservation with a new key | `orders.reservation_id` unique | `409 ALREADY_CHECKED_OUT` |
 | Webhook delivered again | `webhook_events.provider_event_id` PK | `200`, nothing else happens |
 
@@ -74,13 +93,104 @@ Each kind of duplicate has one guard:
 - A retry returns the resource's **current** state (e.g. a reservation that has since `EXPIRED`), not the original response.
 
 ## 5. Key flows
-_Planned: sequence diagrams for reserve (with the 200-parallel race), checkout + webhook (incl. duplicate and late success), expiry._
+
+### 5.1 Reserve
+![Reserve](diagrams/seq-reserve.svg)
+
+- The stock check and decrement are **one statement**. Under READ COMMITTED, Postgres re-checks the `WHERE` against the latest row version
+  after waiting for the row lock, so concurrent reserves can't both pass the check on stale data.
+- "0 rows updated" can mean not open yet or sold out. A follow-up read of the offer picks `NOT_OPEN` or `SOLD_OUT` for the error. That read only picks the message; it never changes stock.
+- **Lock order** is the same in every path: reservation rows, then the offer row (reserve with lazy expiry, sweeper, webhook). This prevents deadlocks.
+
+### 5.2 Checkout and webhook
+![Checkout and webhook](diagrams/seq-checkout-webhook.svg)
+
+- The browser's return from the PSP (`303 → /orders/{id}`) only **shows** the status. The order page waits for `order.updated` or re-fetches.
+- The PSP call happens **outside** the DB transaction. If it fails, the `PENDING` order is deleted and the hold stays active, so a retry with the same key can try again.
+- `orders.pay_url` is stored so that a replay of `POST /orders` with the same key returns the same `payUrl`.
+- The refund call to the PSP for a `REFUNDED` order runs after commit. A failure is only logged: repeat webhooks stop early (`DUPLICATE` / `IGNORED_FINAL`),
+  so nothing retries it. A durable outbox with retries is out of scope and will be listed under "what we cut".
+
+### 5.3 Expiry and drop opening
+![Expiry](diagrams/seq-expiry.svg)
+
+The sweeper, the lazy release in reserve and the webhook all use the same `release(reservation, status)` function. It is guarded by
+`WHERE status = 'ACTIVE'`, so exactly one of them wins.
 
 ## 6. API
-_Planned: endpoint overview here; full contract in `docs/api/openapi.yaml` (written after this data model is approved)._
+Contracts (hand-written, design-first, linted by `scripts/lint-api.sh`):
+- [`docs/api/openapi.yaml`](../api/openapi.yaml): store REST API, `/api/v1` ([ADR-0011](../adr/0011-api-conventions.md))
+- [`docs/api/asyncapi.yaml`](../api/asyncapi.yaml): Socket.IO real-time events ([ADR-0012](../adr/0012-realtime-websockets.md))
+- [`docs/api/psp-openapi.yaml`](../api/psp-openapi.yaml): the mock payment provider's own API ([ADR-0007](../adr/0007-mock-psp-service.md))
+
+### 6.1 REST endpoints (`/api/v1`)
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| POST | `/auth/login` | – | Sets the `dv_session` httpOnly cookie |
+| POST | `/auth/logout` | session | Deletes the session |
+| GET | `/me` | session | Current player |
+| GET | `/me/purchases` | session | My purchases. Always filtered by the session's player, cursor paging |
+| GET | `/games` | – | Filter options |
+| GET | `/offers` | – | `q`, `gameId`, `category[]`, `opensFrom`, `opensTo`, `live`, cursor paging, `serverTime` |
+| GET | `/offers/{id}` | – | One offer + `serverTime` |
+| POST | `/reservations` | session + `Idempotency-Key` | 1–3 units, all-or-nothing. `201` new / `200` replay |
+| GET | `/reservations/{id}` | session | Own only, otherwise `404` |
+| POST | `/orders` | session + `Idempotency-Key` | Checkout `{ reservationId }` → `{ order, payUrl }` |
+| GET | `/orders/{id}` | session | Own only. Used by the pay-return page |
+| POST | `/webhooks/payments` | `X-PSP-Signature` (HMAC) | The **only** way an order leaves `PENDING` |
+| GET | `/health` | – | Liveness + DB |
+
+Errors are `application/problem+json` with a `code` (e.g. `SOLD_OUT`, `NOT_OPEN`, `RESERVATION_NOT_ACTIVE`, `IDEMPOTENCY_KEY_REUSED`).
+
+### 6.2 Real-time events (Socket.IO, `/socket.io`)
+| Event | Audience | Payload | Sent when |
+|---|---|---|---|
+| `offer.stock` | everyone | `offerId`, `stockLevels`, `at` | After any stock move commits |
+| `offer.opened` | everyone | `offerId`, `opensAt` | Scheduler tick sees `opensAt` pass |
+| `reservation.updated` | room `player:{id}` | `reservationId`, `offerId`, `status`, `at` | CONVERTED / EXPIRED / RELEASED |
+| `order.updated` | room `player:{id}` | `orderId`, `status`, `at` | Webhook moves the order to PAID / FAILED / REFUNDED |
+
+Events are hints sent after commit. The client re-fetches over REST on connect and reconnect, and discards events older than its last fetch (`at`).
 
 ## 7. Deployment
-_Planned: docker compose services (postgres, api, web, psp), ports, env config._
+`docker compose up --build` starts everything. The api runs `prisma migrate deploy` and the idempotent seed on start.
+
+| Service | Image | Host port | Notes |
+|---|---|---|---|
+| `web` | nginx + built SPA | 8080 | Proxies `/api`, `/socket.io` → `api:3000` |
+| `api` | Node 22 + NestJS | 3000 | Swagger UI `/docs`. Healthcheck `/api/v1/health` |
+| `psp` | Node 22 | 4000 | Pay page; webhook → `api:3000` |
+| `postgres` | postgres:16-alpine | 5432 | Init script creates `dropvault_test` |
+| `api-test` | same as api (profile `test`) | – | `docker compose run --rm api-test` |
+
+| Env (api) | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `postgresql://…/dropvault` | Prisma |
+| `RESERVATION_TTL_MINUTES` | `5` | Hold length (brief: configurable, default 5) |
+| `SWEEP_INTERVAL_MS` | `1000` | Scheduler tick (expire holds, open drops) |
+| `PSP_INTERNAL_URL` | `http://psp:4000` | api → PSP |
+| `PSP_PUBLIC_URL` | `http://localhost:4000` | Used to build `payUrl` for the browser |
+| `PSP_WEBHOOK_SECRET` | dev value | HMAC shared with the PSP |
+| `WEB_PUBLIC_URL` | `http://localhost:8080` | `returnUrl` after payment |
+| `SESSION_TTL_HOURS` | `24` | Session lifetime |
+
+**Seed** (idempotent): 2 games, ~40 offers across 3 categories, 2 players (test logins in the README).
+Opening times are relative to seed time, so every demo has drops that are live, opening within a few minutes, and opening later.
 
 ## 8. Testing strategy
-_Planned: the two proof tests (no oversell under 200 parallel; expiry + duplicate webhook with a controlled clock)._
+Jest. The Nest app boots **in-process** with real HTTP (supertest) against a **real Postgres** (`dropvault_test`, migrated before the run).
+Two providers are swapped: `Clock` → `FakeClock`, `PspClient` → a fake. Run it with `docker compose run --rm api-test` ([ADR-0013](../adr/0013-deployment-and-testing.md)).
+
+### 8.1 Proof test 1: no oversell
+1. Create an offer with `stock = 20` and `opensAt` in the past, plus **200 players with sessions** (inserted directly, not via login, to keep it fast).
+2. Fire **200 parallel** `POST /reservations {qty: 1}`, one per player, each with its own `Idempotency-Key`.
+3. Assert exactly **20 × `201`** and **180 × `409 SOLD_OUT`**. In the DB: `available = 0`, `reserved = 20`, `sold = 0`, and 20 `ACTIVE` reservations.
+
+### 8.2 Proof test 2: expiry and duplicate webhook (controlled clock, no real waiting)
+- **Expiry:** reserve 2 units → `FakeClock.advance(TTL + 1s)` → `scheduler.runOnce()` → the reservation is `EXPIRED` and `available` is back to its starting value.
+- **Duplicate webhook:** reserve → checkout → post the same signed `payment.succeeded` webhook **twice** (same `eventId`).
+  Both get `200` (`PROCESSED`, then `DUPLICATE`). Exactly **one** order, status `PAID`, and `sold = qty`.
+
+### 8.3 Extra (if time allows)
+Late success with stock re-taken and with no stock (`REFUNDED`), another player's purchases giving `404`, idempotent replay of reserve and checkout,
+and a CI job that diffs the generated OpenAPI spec against `docs/api/openapi.yaml` ([ADR-0008](../adr/0008-docs-sdd-openapi.md)).
