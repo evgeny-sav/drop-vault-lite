@@ -1,27 +1,26 @@
-import 'reflect-metadata';
-import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../src/app.module.js';
+import { createTestApp, type TestApp } from './helpers/test-app.js';
 
-// Smoke test of the test pipeline itself: Vitest + SWC decorator metadata + Nest DI + Prisma (needs DATABASE_URL).
 describe('GET /api/v1/health', () => {
-  let app: INestApplication;
+  let t: TestApp;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = moduleRef.createNestApplication();
-    app.setGlobalPrefix('api/v1');
-    await app.init();
+    t = await createTestApp();
   });
 
   afterAll(async () => {
-    await app?.close();
+    await t?.close();
   });
 
   it('reports ok when the database is reachable', async () => {
-    const res = await request(app.getHttpServer()).get('/api/v1/health').expect(200);
+    const res = await request(t.app.getHttpServer()).get('/api/v1/health').expect(200);
     expect(res.body).toEqual({ status: 'ok' });
+  });
+
+  it('answers unknown routes with problem+json', async () => {
+    const res = await request(t.app.getHttpServer()).get('/api/v1/nope').expect(404);
+    expect(res.headers['content-type']).toMatch(/application\/problem\+json/);
+    expect(res.body).toMatchObject({ status: 404, code: 'NOT_FOUND' });
   });
 });
