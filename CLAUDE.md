@@ -37,6 +37,9 @@ and how they still hold.
   and check `git diff --cached --stat` against the message. Check `git show --stat` before pushing.
 - **Push and PR.** Only after the user approves the branch: Claude pushes it and opens a PR into `main` with `gh`.
   Merge only once the build and tests pass, so `main` stays working.
+- **Stacked PRs.** Prefer not to stack. If a PR is stacked on another branch, retarget it to `main`
+  (`gh pr edit <n> --base main`) as soon as its base PR merges, before it can be merged into the old base branch.
+  After any merge, check with `git merge-base --is-ancestor <commit> origin/main` that the work actually reached `main`.
 - **AI_LOG.md** is appended automatically by the `UserPromptSubmit` hook
   (`.claude/hooks/log-prompt.sh`). Do not edit past entries. Commit it along with the slice.
 - **Claude mistakes.** When the user (or a test) catches Claude being wrong, note it in
