@@ -11,7 +11,7 @@ export function renderWithProviders(
   ui: ReactElement,
   { preloadedState, route = '/' }: { preloadedState?: Partial<RootState>; route?: string } = {},
 ) {
-  const store = makeStore(preloadedState);
+  const store = makeStore(preloadedState, { realtime: false }); // no socket in jsdom
   const result = render(
     <Provider store={store}>
       <ThemeProvider theme={theme}>
