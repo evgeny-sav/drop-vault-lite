@@ -31,3 +31,21 @@ create feature branch and commit. After I approve you push branch and create PR.
 
 main branch should always be prod version and never broken
 ````
+
+### 2026-12-14 13:59 · session `c74726b6`
+
+````text
+lets check you have access/right for my github and you can create PR and etc
+````
+
+### 2026-12-14 14:04 · session `c74726b6`
+
+````text
+check now
+````
+
+### 2026-12-14 14:04 · session `c74726b6`
+
+````text
+yes
+````
