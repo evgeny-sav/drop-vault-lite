@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { hashToken } from '../../src/auth/auth.service.js';
+import { signBody } from '../../src/webhooks/signature.js';
 import type { TestApp } from './test-app.js';
 
 const HOUR = 3_600_000;
@@ -64,4 +65,58 @@ export async function stockOf(t: TestApp, offerId: string) {
     where: { id: offerId },
     select: { stock: true, available: true, reserved: true, sold: true },
   });
+}
+
+export function checkout(
+  t: TestApp,
+  cookie: string,
+  reservationId: string,
+  key: string = randomUUID(),
+) {
+  return request(t.app.getHttpServer())
+    .post('/api/v1/orders')
+    .set('Cookie', cookie)
+    .set('Idempotency-Key', key)
+    .send({ reservationId });
+}
+
+const WEBHOOK_SECRET = process.env.PSP_WEBHOOK_SECRET ?? 'dev-webhook-secret-change-me';
+
+/** A PSP webhook as the mock PSP would send it, signed over the exact JSON bytes. */
+export function paymentEvent(
+  order: { id: string; total: { amountCents: number; currency: string } },
+  paymentId: string,
+  type: 'payment.succeeded' | 'payment.failed',
+  eventId = `evt_${randomUUID()}`,
+) {
+  return {
+    eventId,
+    type,
+    paymentId,
+    orderId: order.id,
+    amount: order.total,
+    occurredAt: new Date().toISOString(),
+  };
+}
+
+export function sendWebhook(
+  t: TestApp,
+  event: object,
+  secret = WEBHOOK_SECRET,
+  raw = JSON.stringify(event),
+) {
+  return request(t.app.getHttpServer())
+    .post('/api/v1/webhooks/payments')
+    .set('Content-Type', 'application/json')
+    .set('X-PSP-Signature', signBody(secret, raw))
+    .send(raw);
+}
+
+/** Reserve + checkout in one go; returns what the tests need to drive the webhook. */
+export async function reserveAndCheckout(t: TestApp, cookie: string, offerId: string, qty: number) {
+  const reservation = (await reserve(t, cookie, offerId, qty).expect(201)).body as { id: string };
+  const res = await checkout(t, cookie, reservation.id).expect(201);
+  const order = res.body.order as { id: string; total: { amountCents: number; currency: string } };
+  const payUrl = res.body.payUrl as string;
+  return { reservationId: reservation.id, order, paymentId: payUrl.split('/').pop()! };
 }
