@@ -1,0 +1,29 @@
+@startuml seq-expiry
+title Expiry and drop opening (scheduler tick, every SWEEP_INTERVAL_MS)
+autonumber
+participant "Scheduler" as sched
+participant "Clock" as clock
+participant "StockService" as stock
+database "postgres" as db
+participant "EventBus → Gateway" as bus
+
+sched -> clock : now()
+sched -> db : ACTIVE reservations with expires_at <= now (batch)
+loop each expired reservation
+  sched -> stock : release(reservation, EXPIRED)
+  stock -> db : BEGIN\nUPDATE reservation SET status = EXPIRED\nWHERE id AND status = ACTIVE
+  alt 1 row (we won)
+    stock -> db : offers: reserved -= q, available += q; COMMIT
+    stock -> bus : reservation.updated (owner), offer.stock (public)
+  else 0 rows (webhook / lazy path won)
+    stock -> db : ROLLBACK (nothing to do)
+  end
+end
+sched -> db : offers with lastTick < opens_at <= now
+sched -> bus : offer.opened (public)
+
+note over sched, clock
+  Tests: FakeClock.advance(TTL + 1s), then scheduler.runOnce().
+  No real waiting; same result every run.
+end note
+@enduml

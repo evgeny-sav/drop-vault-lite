@@ -74,6 +74,7 @@ entity orders {
   * status : order_status
   * idempotency_key : uuid
     provider_payment_id : text <<unique>>
+    pay_url : text
   * created_at : timestamptz
     paid_at : timestamptz
   --

@@ -1,0 +1,67 @@
+@startuml seq-checkout-webhook
+title Checkout and payment webhook
+autonumber
+actor Player
+participant "web" as web
+participant "api: Orders" as orders
+participant "api: Webhooks" as hooks
+participant "StockService" as stock
+database "postgres" as db
+participant "psp" as psp
+participant "EventBus → Gateway" as bus
+
+== Checkout (POST /api/v1/orders) ==
+Player -> web : Pay
+web -> orders : POST /orders {reservationId}\nIdempotency-Key: k
+orders -> db : reservation ACTIVE, not expired, owned by caller?
+alt no
+  orders --> web : 409 RESERVATION_NOT_ACTIVE (or 404)
+else yes
+  orders -> db : INSERT order PENDING (unique reservation_id, unique (player, k))
+  orders -> psp : POST /payments {orderId, amount, returnUrl}
+  alt PSP error
+    orders -> db : DELETE order (compensate)
+    orders --> web : 502 PAYMENT_PROVIDER_UNAVAILABLE
+  else ok
+    psp --> orders : {paymentId, payUrl}
+    orders -> db : order.provider_payment_id, pay_url
+    orders --> web : 201 {order, payUrl}
+    web -> psp : redirect to payUrl
+  end
+end
+
+== Pay page ==
+Player -> psp : Succeed / Fail (optional: deliver twice)
+psp -> hooks : POST /webhooks/payments {eventId, type, orderId, ...}\nX-PSP-Signature
+psp --> Player : 303 → web /orders/{id} (shows status only, never confirms)
+
+== Webhook (the only thing that confirms) ==
+hooks -> hooks : verify HMAC (401 if bad)
+hooks -> db : BEGIN; INSERT webhook_events(eventId)
+alt eventId seen before
+  hooks -> db : ROLLBACK
+  hooks --> psp : 200 DUPLICATE
+else order already final
+  hooks -> db : COMMIT
+  hooks --> psp : 200 IGNORED_FINAL
+else payment.failed
+  hooks -> stock : reservation ACTIVE→RELEASED [reserved -= q, available += q]
+  hooks -> db : order PENDING→FAILED; COMMIT
+  hooks --> psp : 200 PROCESSED
+else payment.succeeded, reservation ACTIVE and not expired
+  hooks -> stock : reservation ACTIVE→CONVERTED [reserved -= q, sold += q]
+  hooks -> db : order PENDING→PAID; COMMIT
+  hooks --> psp : 200 PROCESSED
+else payment.succeeded, reservation expired (late)
+  hooks -> stock : expire if still ACTIVE; then re-take\n[available -= q, sold += q WHERE available >= q]
+  alt re-take ok
+    hooks -> db : order PENDING→PAID; COMMIT
+  else no stock (resold)
+    hooks -> db : order PENDING→REFUNDED; COMMIT
+    hooks -> psp : POST /payments/{id}/refund (after commit)
+  end
+  hooks --> psp : 200 PROCESSED
+end
+hooks -> bus : order.updated, reservation.updated, offer.stock (after commit)
+bus -> web : live update (player room + public)
+@enduml
